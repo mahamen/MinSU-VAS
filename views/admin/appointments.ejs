@@ -1,0 +1,251 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'appointments'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+    <% if (error_msg && error_msg.length > 0) { %>
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+    <% } %>
+
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>All Appointments</h1>
+        <p>Manage and process all venue appointment requests.</p>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <form action="/admin/appointments" method="GET">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
+          <div class="form-group" style="margin: 0; flex: 2; min-width: 200px;">
+            <label>Search</label>
+            <div class="search-bar" style="max-width: none;">
+              <i class="fas fa-search search-icon"></i>
+              <input type="text" name="search" placeholder="Activity, reference ID, or requester..." value="<%= filters.search || '' %>">
+            </div>
+          </div>
+          <div class="form-group" style="margin: 0; min-width: 150px;">
+            <label>Venue</label>
+            <select name="venue_id">
+              <option value="">All Venues</option>
+              <% venues.forEach(v => { %>
+                <option value="<%= v.id %>" <%= (filters.venue_id || '') == v.id ? 'selected' : '' %>><%= v.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0; min-width: 130px;">
+            <label>From</label>
+            <input type="date" name="date_from" value="<%= filters.date_from || '' %>">
+          </div>
+          <div class="form-group" style="margin: 0; min-width: 130px;">
+            <label>To</label>
+            <input type="date" name="date_to" value="<%= filters.date_to || '' %>">
+          </div>
+          <div style="display: flex; gap: 0.5rem; padding-bottom: 1px;">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+            <a href="/admin/appointments" class="btn btn-secondary"><i class="fas fa-times"></i> Clear</a>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Status Tabs -->
+    <div style="display: flex; gap: 0.4rem; margin-bottom: 1rem; flex-wrap: wrap;">
+      <%
+        const tabStatuses = [
+          { value: '',          label: 'All' },
+          { value: 'pending',   label: 'Pending' },
+          { value: 'approved',  label: 'Approved' },
+          { value: 'completed', label: 'Completed' },
+          { value: 'rejected',  label: 'Rejected' },
+          { value: 'cancelled', label: 'Cancelled' }
+        ];
+        const currentStatus = filters.status || '';
+      %>
+      <% tabStatuses.forEach(tab => { %>
+        <a href="/admin/appointments?status=<%= tab.value %>&search=<%= filters.search || '' %>&venue_id=<%= filters.venue_id || '' %>&date_from=<%= filters.date_from || '' %>&date_to=<%= filters.date_to || '' %>"
+           style="padding: 0.35rem 1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: all 0.2s;
+                  background: <%= currentStatus === tab.value ? 'var(--primary)' : 'var(--gray-2)' %>;
+                  color: <%= currentStatus === tab.value ? 'white' : 'var(--gray-7)' %>;
+                  border: 1px solid <%= currentStatus === tab.value ? 'var(--primary)' : 'var(--gray-3)' %>;">
+          <%= tab.label %>
+        </a>
+      <% }); %>
+    </div>
+
+    <!-- Hidden bulk form -->
+    <form id="bulkForm" action="/admin/appointments/bulk-action" method="POST" style="display:none;">
+      <input type="hidden" name="action" id="bulkActionInput">
+      <input type="hidden" name="admin_remarks" id="bulkRemarksInput">
+      <div id="bulkIdsContainer"></div>
+    </form>
+
+    <!-- Table Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <% const hasFilters = (filters.search || filters.status || filters.venue_id || filters.date_from || filters.date_to); %>
+          <h3 class="card-title"><% if (hasFilters) { %>Filtered Results<% } else { %>All Appointments<% } %></h3>
+          <p class="text-muted xs"><%= appointments.length %> appointment<%= appointments.length !== 1 ? 's' : '' %> found</p>
+        </div>
+        <!-- Bulk toolbar -->
+        <div id="bulkToolbar" style="display:none; align-items:center; gap:0.5rem; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:0.4rem 0.875rem;">
+          <span style="font-size:0.82rem; font-weight:700; color:#92400e;"><span id="bulkCount">0</span> selected</span>
+          <div style="width:1px; height:18px; background:#fde68a; margin:0 0.25rem;"></div>
+          <button type="button" onclick="submitBulk('approved')" class="btn btn-primary btn-sm">
+            <i class="fas fa-check"></i> Approve All
+          </button>
+          <button type="button" onclick="submitBulk('rejected')" class="btn btn-danger btn-sm">
+            <i class="fas fa-times"></i> Reject All
+          </button>
+          <button type="button" onclick="clearSelection()" style="background:none;border:none;cursor:pointer;color:#92400e;font-size:1rem;padding:0 0.25rem;">
+            <i class="fas fa-times-circle"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px; text-align:center;">
+                <input type="checkbox" id="selectAll" style="width:auto; cursor:pointer;" onchange="toggleSelectAll(this)">
+              </th>
+              <th>Reference ID</th>
+              <th>Activity &amp; Requester</th>
+              <th>Venue</th>
+              <th>Schedule</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (appointments.length === 0) { %>
+              <tr>
+                <td colspan="8" style="text-align: center; padding: 3rem; color: var(--text-light);">
+                  <i class="fas fa-search" style="font-size: 2rem; opacity: 0.2; display: block; margin-bottom: 0.75rem;"></i>
+                  No appointments found matching your filters.
+                  <% if (hasFilters) { %>
+                    <br><a href="/admin/appointments" style="color: var(--primary); font-size: 0.8rem;">Clear filters</a>
+                  <% } %>
+                </td>
+              </tr>
+            <% } %>
+            <% appointments.forEach(apt => { %>
+              <tr>
+                <td style="text-align:center;">
+                  <% if (apt.status === 'pending') { %>
+                    <input type="checkbox" class="row-check" value="<%= apt.id %>"
+                      style="width:auto; cursor:pointer;" onchange="updateToolbar()">
+                  <% } %>
+                </td>
+                <td>
+                  <span class="ref-id"><%= apt.reference_id %></span>
+                  <% if (apt.is_recurring) { %>
+                    <div><span style="font-size: 0.65rem; background: #eff6ff; color: #1e40af; border-radius: 4px; padding: 1px 5px;"><i class="fas fa-redo"></i> recurring</span></div>
+                  <% } %>
+                </td>
+                <td>
+                  <div style="font-weight: 600;"><%= apt.activity_name %></div>
+                  <div class="text-muted xs"><i class="fas fa-user"></i> <%= apt.full_name %></div>
+                  <div class="text-muted xs"><%= apt.department || apt.requester_type %></div>
+                </td>
+                <td class="small"><%= apt.venue_name %></td>
+                <td>
+                  <div class="small"><%= moment(apt.start_date, 'YYYY-MM-DD').format('MMM D, YYYY') %></div>
+                  <div class="text-muted xs">
+                    <%= moment(apt.start_time, 'HH:mm:ss').format('h:mm A') %> – <%= moment(apt.end_time, 'HH:mm:ss').format('h:mm A') %>
+                  </div>
+                </td>
+                <td><span style="font-size: 0.78rem;"><%= apt.appointment_type %></span></td>
+                <td>
+                  <span class="badge badge-<%= apt.status %>">
+                    <i class="fas <%=
+                      apt.status === 'pending'   ? 'fa-clock' :
+                      apt.status === 'approved'  ? 'fa-check-circle' :
+                      apt.status === 'completed' ? 'fa-flag-checkered' :
+                      apt.status === 'rejected'  ? 'fa-times-circle' :
+                      'fa-ban'
+                    %>"></i>
+                    <%= apt.status.charAt(0).toUpperCase() + apt.status.slice(1) %>
+                  </span>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                    <a href="/admin/appointments/<%= apt.id %>" class="btn btn-secondary btn-sm" title="View Details">
+                      <i class="fas fa-eye"></i>
+                    </a>
+      
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function getChecked() {
+  return [...document.querySelectorAll('.row-check:checked')].map(function(cb) { return cb.value; });
+}
+
+function updateToolbar() {
+  var checked = getChecked();
+  var all = document.querySelectorAll('.row-check');
+  var toolbar = document.getElementById('bulkToolbar');
+  var selectAll = document.getElementById('selectAll');
+
+  document.getElementById('bulkCount').textContent = checked.length;
+  toolbar.style.display = checked.length > 0 ? 'flex' : 'none';
+  selectAll.checked = all.length > 0 && checked.length === all.length;
+  selectAll.indeterminate = checked.length > 0 && checked.length < all.length;
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.row-check').forEach(function(c) { c.checked = cb.checked; });
+  updateToolbar();
+}
+
+function clearSelection() {
+  document.querySelectorAll('.row-check').forEach(function(c) { c.checked = false; });
+  document.getElementById('selectAll').checked = false;
+  document.getElementById('selectAll').indeterminate = false;
+  updateToolbar();
+}
+
+function submitBulk(action) {
+  var ids = getChecked();
+  if (ids.length === 0) return;
+  var label = action === 'approved' ? 'approve' : 'reject';
+  if (!confirm('Are you sure you want to ' + label + ' ' + ids.length + ' request(s)?')) return;
+
+  var container = document.getElementById('bulkIdsContainer');
+  container.innerHTML = '';
+  ids.forEach(function(id) {
+    var inp = document.createElement('input');
+    inp.type  = 'hidden';
+    inp.name  = 'ids';
+    inp.value = id;
+    container.appendChild(inp);
+  });
+
+  document.getElementById('bulkActionInput').value  = action;
+  document.getElementById('bulkRemarksInput').value =
+    action === 'approved' ? 'Bulk approved by admin.' : 'Bulk rejected by admin.';
+
+  document.getElementById('bulkForm').submit();
+}
+</script>

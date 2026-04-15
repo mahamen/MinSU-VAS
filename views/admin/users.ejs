@@ -1,0 +1,126 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'users'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>User Management</h1>
+        <p>Manage system users and their roles.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Type</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Joined</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% users.forEach(u => { %>
+              <tr>
+                <td>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--primary-light); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary-dark); font-size: 0.8rem; flex-shrink: 0;">
+                      <%= u.full_name.charAt(0).toUpperCase() %>
+                    </div>
+                    <div style="font-weight: 600; font-size: 0.875rem;"><%= u.full_name %></div>
+                  </div>
+                </td>
+                <td class="small text-muted"><%= u.email %></td>
+                <td>
+                  <span class="badge <%= u.role === 'admin' ? 'badge-approved' : 'badge-pending' %>" style="font-size: 0.7rem;">
+                    <%= u.role.toUpperCase() %>
+                  </span>
+                </td>
+                <td class="small"><%= u.requester_type ? (u.requester_type.charAt(0).toUpperCase() + u.requester_type.slice(1)) : 'N/A' %></td>
+                <td class="small text-muted"><%= u.department ? u.department.replace('College of ', 'Col. of ') : 'N/A' %></td>
+                <td>
+                  <span class="badge <%= u.is_active ? 'badge-approved' : 'badge-rejected' %>">
+                    <%= u.is_active ? 'Active' : 'Inactive' %>
+                  </span>
+                </td>
+                <td class="small text-muted"><%= moment(u.created_at).format('MMM D, YYYY') %></td>
+                <td>
+                  <div style="display: flex; gap: 4px;">
+                    <button class="btn btn-secondary btn-sm" onclick="editUser(<%= JSON.stringify(u).replace(/'/g, '&#39;') %>)">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <% if (u.role !== 'admin') { %>
+                      <form action="/admin/users/delete/<%= u.id %>" method="POST" onsubmit="return confirm('Delete this user?')">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div id="editUserModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:2000; align-items:center; justify-content:center;">
+  <div class="card" style="width: 450px;">
+    <div class="card-header">
+      <h3 class="card-title">Edit User</h3>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('editUserModal').style.display='none'"><i class="fas fa-times"></i></button>
+    </div>
+    <form action="/admin/users/update" method="POST">
+      <input type="hidden" name="id" id="uId">
+      <div class="form-group"><label>Full Name</label><input type="text" name="full_name" id="uName" required></div>
+      <div class="form-group"><label>Email</label><input type="email" name="email" id="uEmail" required></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Role</label>
+          <select name="role" id="uRole">
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="is_active" id="uActive">
+            <option value="1">Active</option>
+            <option value="0">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('editUserModal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function editUser(u) {
+  document.getElementById('uId').value = u.id;
+  document.getElementById('uName').value = u.full_name;
+  document.getElementById('uEmail').value = u.email;
+  document.getElementById('uRole').value = u.role;
+  document.getElementById('uActive').value = u.is_active ? '1' : '0';
+  document.getElementById('editUserModal').style.display = 'flex';
+}
+</script>

@@ -1,0 +1,162 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'announcements'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+    <% if (error_msg && error_msg.length > 0) { %>
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+    <% } %>
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title"><i class="fas fa-bullhorn" style="color: var(--primary);"></i> Broadcast Announcements</h1>
+        <p class="text-muted xs">Send system-wide messages to all or specific users instantly via in-app notifications and email.</p>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start;">
+      <!-- Send form -->
+      <div class="card">
+        <div style="font-weight: 800; font-size: 1rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+          <i class="fas fa-paper-plane" style="color: var(--primary);"></i> Compose Announcement
+        </div>
+
+        <form action="/admin/announcements/send" method="POST">
+          <div class="form-group">
+            <label>Title <span style="color: var(--danger);">*</span></label>
+            <input type="text" name="title" placeholder="e.g. Venue Closure Notice – December 25" required maxlength="255">
+          </div>
+
+          <div class="form-group">
+            <label>Message <span style="color: var(--danger);">*</span></label>
+            <textarea name="message" rows="6" placeholder="Write your announcement here. Be clear and specific about dates, venues, or actions required..." required></textarea>
+            <div class="xs text-muted" style="margin-top: 0.3rem;">This message will appear in all users' notification feeds and will also be sent via email.</div>
+          </div>
+
+          <div class="form-group">
+            <label>Target Audience <span style="color: var(--danger);">*</span></label>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; margin-top: 0.25rem;">
+              <label style="cursor: pointer;">
+                <input type="radio" name="target" value="all" checked style="width: auto; margin-right: 6px;">
+                <span style="font-weight: 600; font-size: 0.875rem;">All Users</span>
+                <div class="xs text-muted" style="margin-left: 1.3rem;">Students + Staff</div>
+              </label>
+              <label style="cursor: pointer;">
+                <input type="radio" name="target" value="students" style="width: auto; margin-right: 6px;">
+                <span style="font-weight: 600; font-size: 0.875rem;">Students Only</span>
+                <div class="xs text-muted" style="margin-left: 1.3rem;">Undergraduate & Graduate</div>
+              </label>
+              <label style="cursor: pointer;">
+                <input type="radio" name="target" value="staff" style="width: auto; margin-right: 6px;">
+                <span style="font-weight: 600; font-size: 0.875rem;">Staff Only</span>
+                <div class="xs text-muted" style="margin-left: 1.3rem;">Faculty & Admin Staff</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="alert alert-info" style="margin-bottom: 1rem;">
+            <i class="fas fa-info-circle"></i>
+            <div>
+              <strong>What happens when you send:</strong><br>
+              <span class="xs">Users will receive an in-app notification (with real-time push if they're logged in) and an email. This action cannot be undone.</span>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary" onclick="return confirm('Send this announcement to all selected users?')">
+              <i class="fas fa-paper-plane"></i> Send Announcement
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Sidebar info + templates -->
+      <div>
+        <div class="card" style="margin-bottom: 1rem;">
+          <div style="font-weight: 800; font-size: 0.875rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+            <i class="fas fa-lightbulb" style="color: var(--warning);"></i> Quick Templates
+          </div>
+          <div class="xs text-muted" style="margin-bottom: 0.875rem;">Click to pre-fill the form with a template:</div>
+
+          <% const templates = [
+            { label: 'Venue Closure', title: 'Temporary Venue Closure Notice', msg: 'Please be informed that [Venue Name] will be temporarily closed from [Start Date] to [End Date] for [reason]. Kindly reschedule any requests that fall within this period. We apologize for any inconvenience.' },
+            { label: 'Maintenance', title: 'Scheduled Maintenance – Action Required', msg: 'The following venues are scheduled for maintenance: [Venue List]. Existing approved requests during this period will need to be rescheduled. The admin office will reach out to affected requestors.' },
+            { label: 'Policy Update', title: 'Updated Venue Usage Policy', msg: 'We have updated the MinSU Venue Usage Guidelines effective [Date]. Please review the new policies before submitting your next request. Key changes include: [list changes here].' },
+            { label: 'Holiday Notice', title: 'Holiday Schedule – Venue Operations', msg: 'MinSU venues will operate on a limited schedule during the upcoming holiday period from [Start] to [End]. Requests during this period will be reviewed on [date]. Thank you for your understanding.' }
+          ]; %>
+
+          <% templates.forEach(t => { %>
+            <button onclick="applyTemplate('<%= t.title.replace(/'/g,"\\'"  ) %>', '<%= t.msg.replace(/'/g,"\\'") %>')"
+              style="width: 100%; text-align: left; padding: 0.625rem 0.75rem; border: 1px solid var(--gray-3); background: var(--gray-1); border-radius: var(--radius); margin-bottom: 0.5rem; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: all 0.15s; color: var(--gray-7);"
+              onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--primary)'"
+              onmouseout="this.style.borderColor='var(--gray-3)'; this.style.color='var(--gray-7)'">
+              <i class="fas fa-file-alt" style="margin-right: 6px; opacity: 0.6;"></i> <%= t.label %>
+            </button>
+          <% }); %>
+        </div>
+
+        <div class="card" style="background: var(--primary-pale); border-color: var(--primary-light);">
+          <div style="font-weight: 800; font-size: 0.875rem; color: var(--primary-dark); margin-bottom: 0.75rem;"><i class="fas fa-shield-alt"></i> Best Practices</div>
+          <ul style="font-size: 0.8rem; color: var(--primary-dark); padding-left: 1.25rem; margin: 0; line-height: 2;">
+            <li>Be specific about dates and venues</li>
+            <li>Give advance notice when possible</li>
+            <li>Include contact info for questions</li>
+            <li>Avoid sending duplicate announcements</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Past Announcements -->
+    <div class="card" style="margin-top: 1.5rem;">
+      <div style="font-weight: 800; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+        <i class="fas fa-history" style="color: var(--primary);"></i> Announcement History (<%= announcements.length %>)
+      </div>
+
+      <% if (announcements.length === 0) { %>
+        <div style="text-align: center; padding: 2rem; color: var(--gray-4);">
+          <i class="fas fa-bullhorn" style="font-size: 2rem; display: block; margin-bottom: 0.75rem; opacity: 0.2;"></i>
+          <p class="xs">No announcements sent yet.</p>
+        </div>
+      <% } else { %>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Title</th><th>Target</th><th>Sent By</th><th>Date</th><th>Preview</th></tr>
+            </thead>
+            <tbody>
+              <% announcements.forEach(a => { %>
+                <tr>
+                  <td style="font-weight: 700; max-width: 200px;"><%= a.title %></td>
+                  <td>
+                    <span class="badge" style="font-size: 0.7rem; background: var(--primary-pale); color: var(--primary-dark);">
+                      <i class="fas fa-users"></i> <%= a.target === 'all' ? 'All Users' : a.target.charAt(0).toUpperCase() + a.target.slice(1) %>
+                    </span>
+                  </td>
+                  <td class="small text-muted"><%= a.admin_name %></td>
+                  <td class="xs text-muted"><%= moment(a.created_at).format('MMM D, YYYY h:mm A') %></td>
+                  <td class="xs text-muted" style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= a.message.substring(0, 80) %>...</td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function applyTemplate(title, msg) {
+  document.querySelector('[name="title"]').value = title;
+  document.querySelector('[name="message"]').value = msg;
+  document.querySelector('[name="title"]').focus();
+}
+</script>

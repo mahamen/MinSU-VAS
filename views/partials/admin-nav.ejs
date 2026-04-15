@@ -1,0 +1,21 @@
+<nav class="navbar">
+  <a href="/admin/dashboard" class="navbar-brand">
+    <img src="/images/minsu-logo.png" class="logo-img" alt="MinSU Logo">
+    MinSU VAS
+  </a>
+ 
+  <div class="navbar-actions">
+  
+    <%- include('./notification-bell') %>
+    <div class="user-avatar">
+      <% if (user && user.profile_pic) { %>
+        <img src="/uploads/<%= user.profile_pic %>" alt="profile">
+      <% } else { %>
+        <%= user ? user.full_name.charAt(0).toUpperCase() : 'A' %>
+      <% } %>
+    </div>
+    <a href="/auth/logout" title="Logout" style="color: var(--gray-5); font-size: 1.1rem; padding: 0.25rem;">
+      <i class="fas fa-sign-out-alt"></i>
+    </a>
+  </div>
+</nav>

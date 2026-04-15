@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Confirmation – <%= appointment.reference_id %></title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    /* ── Screen wrapper ── */
+    .screen-actions {
+      background: #1f2937;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .screen-actions span { color: #d1d5db; font-size: 0.875rem; }
+    .btn-group { display: flex; gap: 0.75rem; }
+    .btn {
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-print { background: #16a34a; color: white; }
+    .btn-print:hover { background: #15803d; }
+    .btn-back  { background: #374151; color: white; }
+    .btn-back:hover  { background: #4b5563; }
+
+    /* ── Paper ── */
+    .paper {
+      max-width: 780px;
+      margin: 2rem auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      overflow: hidden;
+    }
+
+    /* ── Header banner ── */
+    .conf-header {
+      background: linear-gradient(135deg, #14532d 0%, #16a34a 100%);
+      padding: 2rem 2.5rem;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .conf-header-left h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.2rem;
+    }
+    .conf-header-left p {
+      font-size: 0.82rem;
+      opacity: 0.75;
+    }
+    .conf-header-right { text-align: right; flex-shrink: 0; }
+    .ref-badge {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.4rem;
+      display: inline-block;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: rgba(255,255,255,0.2);
+      border-radius: 20px;
+      padding: 0.2rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Body ── */
+    .conf-body { padding: 2rem 2.5rem; }
+
+    /* activity title */
+    .activity-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 0.25rem;
+    }
+    .activity-type {
+      font-size: 0.82rem;
+      color: #6b7280;
+      margin-bottom: 1.5rem;
+    }
+
+    /* detail grid */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+    .detail-cell {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+    }
+    .detail-cell .dc-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #9ca3af;
+      margin-bottom: 0.3rem;
+    }
+    .detail-cell .dc-value {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .detail-cell .dc-sub {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 0.15rem;
+    }
+
+    /* requester info */
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6b7280;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .info-row {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      margin-bottom: 0.4rem;
+      align-items: baseline;
+    }
+    .info-row .ir-label {
+      font-weight: 600;
+      color: #6b7280;
+      width: 140px;
+      flex-shrink: 0;
+    }
+    .info-row .ir-value { color: #111827; font-weight: 500; }
+
+    /* remarks box */
+    .remarks-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid #16a34a;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+      margin-top: 1.25rem;
+    }
+    .remarks-box .rb-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #15803d;
+      margin-bottom: 0.3rem;
+      letter-spacing: 0.06em;
+    }
+    .remarks-box p { font-size: 0.82rem; color: #166534; line-height: 1.6; }
+
+    /* description */
+    .desc-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+      margin-top: 1.25rem;
+    }
+    .desc-box p { font-size: 0.82rem; color: #374151; line-height: 1.7; }
+
+    /* divider */
+    hr.conf-divider { border: none; border-top: 1px solid #e5e7eb; margin: 1.5rem 0; }
+
+    /* footer */
+    .conf-footer {
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      padding: 1rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #9ca3af;
+    }
+    .conf-footer strong { color: #6b7280; }
+
+    /* watermark strip */
+    .approved-strip {
+      background: #dcfce7;
+      border-top: 1px solid #bbf7d0;
+      padding: 0.5rem 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #15803d;
+    }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background: white; }
+      .screen-actions { display: none !important; }
+      .paper {
+        max-width: 100%;
+        margin: 0;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      @page {
+        margin: 0.75cm;
+        size: A4;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen-only action bar -->
+  <div class="screen-actions">
+    <span><i>📄</i> Booking Confirmation — <%= appointment.reference_id %></span>
+    <div class="btn-group">
+      <a href="/user/my-requests/<%= appointment.id %>" class="btn btn-back">← Back</a>
+      <button class="btn btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <!-- Paper document -->
+  <div class="paper">
+
+    <!-- Header -->
+    <div class="conf-header">
+      <div class="conf-header-left">
+        <h1>🏛️ MinSU Venue Appointment System</h1>
+        <p>Mindoro State University — Official Booking Confirmation</p>
+      </div>
+      <div class="conf-header-right">
+        <div class="ref-badge"><%= appointment.reference_id %></div><br>
+        <span class="status-chip">
+          ✅ <%= appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1) %>
+        </span>
+      </div>
+    </div>
+
+    <!-- Approved strip -->
+    <div class="approved-strip">
+      <span>✔</span>
+      This booking has been officially approved by the MinSU Facilities Administration.
+      Present this document to the venue in-charge before your event.
+    </div>
+
+    <!-- Body -->
+    <div class="conf-body">
+
+      <div class="activity-title"><%= appointment.activity_name %></div>
+      <div class="activity-type"><%= appointment.appointment_type %><% if (appointment.appointment_type_other) { %> — <%= appointment.appointment_type_other %><% } %></div>
+
+      <!-- Key details -->
+      <div class="detail-grid">
+        <div class="detail-cell">
+          <div class="dc-label">📍 Venue</div>
+          <div class="dc-value"><%= appointment.venue_name %></div>
+          <% if (appointment.venue_location) { %><div class="dc-sub"><%= appointment.venue_location %></div><% } %>
+        </div>
+        <div class="detail-cell">
+          <div class="dc-label">📅 Date</div>
+          <div class="dc-value"><%= moment(appointment.start_date, 'YYYY-MM-DD').format('MMMM D, YYYY') %></div>
+          <% if (appointment.start_date !== appointment.end_date) { %>
+            <div class="dc-sub">to <%= moment(appointment.end_date, 'YYYY-MM-DD').format('MMMM D, YYYY') %></div>
+          <% } %>
+        </div>
+        <div class="detail-cell">
+          <div class="dc-label">🕐 Time</div>
+          <div class="dc-value"><%= moment(appointment.start_time, 'HH:mm:ss').format('h:mm A') %> – <%= moment(appointment.end_time, 'HH:mm:ss').format('h:mm A') %></div>
+        </div>
+        <div class="detail-cell">
+          <div class="dc-label">👥 Expected Attendees</div>
+          <div class="dc-value"><%= appointment.expected_attendees?.toLocaleString() || '—' %></div>
+        </div>
+      </div>
+
+      <hr class="conf-divider">
+
+      <!-- Requester info -->
+      <div class="section-title">Requester Information</div>
+      <div class="info-row"><span class="ir-label">Full Name</span><span class="ir-value"><%= appointment.full_name %></span></div>
+      <div class="info-row"><span class="ir-label">Email</span><span class="ir-value"><%= appointment.email %></span></div>
+      <% if (appointment.department) { %>
+        <div class="info-row"><span class="ir-label">Department / College</span><span class="ir-value"><%= appointment.department %></span></div>
+      <% } %>
+      <% if (appointment.contact_number) { %>
+        <div class="info-row"><span class="ir-label">Contact Number</span><span class="ir-value"><%= appointment.contact_number %></span></div>
+      <% } %>
+      <div class="info-row"><span class="ir-label">Requester Type</span><span class="ir-value" style="text-transform: capitalize;"><%= appointment.requester_type %></span></div>
+
+      <% if (appointment.description) { %>
+        <hr class="conf-divider">
+        <div class="section-title">Event Description</div>
+        <div class="desc-box">
+          <p><%= appointment.description %></p>
+        </div>
+      <% } %>
+
+      <% if (appointment.admin_remarks) { %>
+        <div class="remarks-box">
+          <div class="rb-label">📝 Admin Remarks</div>
+          <p><%= appointment.admin_remarks %></p>
+        </div>
+      <% } %>
+
+      <hr class="conf-divider">
+
+      <!-- Submission info -->
+      <div class="section-title">Record Information</div>
+      <div class="info-row"><span class="ir-label">Date Submitted</span><span class="ir-value"><%= moment(appointment.created_at).format('MMMM D, YYYY h:mm A') %></span></div>
+      <div class="info-row"><span class="ir-label">Last Updated</span><span class="ir-value"><%= moment(appointment.updated_at).format('MMMM D, YYYY h:mm A') %></span></div>
+      <div class="info-row"><span class="ir-label">Venue Capacity</span><span class="ir-value"><%= appointment.venue_capacity?.toLocaleString() %> persons</span></div>
+      <div class="info-row"><span class="ir-label">Status</span><span class="ir-value" style="text-transform:capitalize; font-weight:700; color:#15803d;"><%= appointment.status %></span></div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="conf-footer">
+      <div>
+        <strong>MinSU Venue Appointment System</strong> · Mindoro State University<br>
+        Generated on <%= moment().format('MMMM D, YYYY h:mm A') %>
+      </div>
+      <div style="text-align:right;">
+        This is an official system-generated document.<br>
+        Ref: <strong><%= appointment.reference_id %></strong>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

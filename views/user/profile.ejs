@@ -1,0 +1,115 @@
+<%- include('../partials/header') %>
+<% locals.activePage = ''; %>
+<%- include('../partials/user-nav') %>
+
+<div style="max-width: 700px; margin: 2rem auto; padding: 0 1.5rem;">
+  <% if (success_msg && success_msg.length > 0) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+  <% } %>
+  <% if (error_msg && error_msg.length > 0) { %>
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+  <% } %>
+
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1>My Profile</h1>
+      <p>Manage your account information.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--gray-3);">
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--primary-light); border: 3px solid var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--primary-dark); font-size: 1.5rem;">
+        <%= userData.full_name.charAt(0).toUpperCase() %>
+      </div>
+      <div>
+        <h2 style="font-size: 1.1rem; font-weight: 800;"><%= userData.full_name %></h2>
+        <p class="text-muted small"><%= userData.email %></p>
+        <span class="badge badge-approved" style="margin-top: 4px;">Active Account</span>
+      </div>
+    </div>
+
+    <form action="/user/profile" method="POST">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="full_name" value="<%= userData.full_name %>" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" value="<%= userData.email %>" disabled style="background: var(--gray-2); color: var(--gray-5);">
+          <span class="xs text-muted">Email cannot be changed.</span>
+        </div>
+        <div class="form-group">
+          <label>Contact Number</label>
+          <input type="tel" name="contact_number" value="<%= userData.contact_number || '' %>" placeholder="+63 912 345 6789">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Requester Type</label>
+        <select name="requester_type" id="rType" onchange="toggleType(this.value)">
+          <option value="student" <%= userData.requester_type === 'student' ? 'selected' : '' %>>Student</option>
+          <option value="staff" <%= userData.requester_type === 'staff' ? 'selected' : '' %>>Staff</option>
+        </select>
+      </div>
+
+      <div id="studentDiv" style="display: <%= userData.requester_type === 'student' ? 'block' : 'none' %>;">
+        <div class="form-group">
+          <label>Student Type</label>
+          <select name="student_type">
+            <option value="undergraduate" <%= userData.student_type === 'undergraduate' ? 'selected' : '' %>>Undergraduate</option>
+            <option value="graduate" <%= userData.student_type === 'graduate' ? 'selected' : '' %>>Graduate</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="staffDiv" style="display: <%= userData.requester_type === 'staff' ? 'block' : 'none' %>;">
+        <div class="form-group">
+          <label>Staff Type</label>
+          <select name="staff_type">
+            <option value="faculty" <%= userData.staff_type === 'faculty' ? 'selected' : '' %>>Faculty</option>
+            <option value="admin" <%= userData.staff_type === 'admin' ? 'selected' : '' %>>Admin</option>
+            <option value="other" <%= userData.staff_type === 'other' ? 'selected' : '' %>>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Department</label>
+        <select name="department">
+          <option value="">Select Department</option>
+          <% ['Graduate School','College of Arts and Sciences','College of Teacher Education','College of Computer Studies','College of Criminal Justice Education','College of Business and Management'].forEach(d => { %>
+            <option value="<%= d %>" <%= userData.department === d ? 'selected' : '' %>><%= d %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--gray-3);">
+        <a href="/user/dashboard" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </form>
+
+    <!-- Change Password Section -->
+    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--gray-3);">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.2rem;"><i class="fas fa-lock" style="color: var(--primary);"></i> Password</div>
+          <div class="text-muted xs">Last updated: keep your account secure with a strong password.</div>
+        </div>
+        <a href="/user/change-password" class="btn btn-outline btn-sm"><i class="fas fa-key"></i> Change Password</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function toggleType(val) {
+  document.getElementById('studentDiv').style.display = val === 'student' ? 'block' : 'none';
+  document.getElementById('staffDiv').style.display = val === 'staff' ? 'block' : 'none';
+}
+</script>

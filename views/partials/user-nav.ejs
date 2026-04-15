@@ -1,0 +1,27 @@
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <img src="/images/minsu-logo.png" class="logo-img" alt="MinSU Logo">
+    MinSU VAS
+  </a>
+  <ul class="navbar-nav">
+    <li><a href="/user/dashboard" class="<%= activePage === 'home' ? 'active' : '' %>">Home</a></li>
+    <li><a href="/user/venues" class="<%= activePage === 'venues' ? 'active' : '' %>">Venues</a></li>
+    <li><a href="/user/my-requests" class="<%= activePage === 'requests' ? 'active' : '' %>">My Requests</a></li>
+  </ul>
+  <div class="navbar-actions">
+ 
+    <%- include('./notification-bell') %>
+    <a href="/user/profile">
+      <div class="user-avatar">
+        <% if (user && user.profile_pic) { %>
+          <img src="/uploads/<%= user.profile_pic %>" alt="profile">
+        <% } else { %>
+          <%= user ? user.full_name.charAt(0).toUpperCase() : 'U' %>
+        <% }  %>
+      </div>
+    </a>
+    <a href="/auth/logout" title="Logout" style="color: var(--gray-5); font-size: 1.1rem; padding: 0.25rem;">
+      <i class="fas fa-sign-out-alt"></i>
+    </a>
+  </div>
+</nav>

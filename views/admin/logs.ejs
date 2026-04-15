@@ -1,0 +1,106 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'logs'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>Activity Logs</h1>
+        <p>Track all actions performed by admins and users.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">System Logs (<%= logs.length %>)</h3>
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" id="logSearch" placeholder="Search logs..." oninput="filterLogs()">
+        </div>
+      </div>
+      <div class="table-container">
+        <table id="logsTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>User</th>
+              <th>Action</th>
+              <th>Description</th>
+              <th>Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% logs.forEach(log => { %>
+              <tr class="log-row">
+                <td class="small text-muted" style="white-space: nowrap;"><%= moment(log.created_at).format('MMM D, YYYY h:mm A') %></td>
+                <td>
+                  <div style="font-weight: 600; font-size: 0.8rem;"><%= log.full_name || 'System' %></div>
+                </td>
+                <td>
+                  <span style="
+                    display: inline-block;
+                    padding: 0.2rem 0.625rem;
+                    border-radius: 20px;
+                    font-size: 0.7rem;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                    background: <%=
+                      log.action === 'APPROVED'                          ? 'var(--primary-light)' :
+                      log.action === 'REJECTED'                          ? '#fee2e2' :
+                      log.action === 'COMPLETED'                         ? '#eff6ff' :
+                      log.action === 'ADMIN_CANCEL' || log.action === 'CANCEL_REQUEST' ? '#fef3c7' :
+                      log.action === 'CONDITION_REPORT'                  ? '#f3e8ff' :
+                      log.action === 'SUBMIT_REQUEST'                    ? 'var(--primary-pale)' :
+                      log.action === 'EDIT_REQUEST'                      ? '#fef9c3' :
+                      log.action === 'PASSWORD_CHANGE'                   ? '#f0f9ff' :
+                      log.action === 'BROADCAST'                         ? '#fdf4ff' :
+                      log.action === 'LOGIN'                             ? '#f0fdf4' :
+                      log.action === 'LOGOUT'                            ? '#f1f5f9' :
+                      'var(--gray-2)'
+                    %>;
+                    color: <%=
+                      log.action === 'APPROVED'                          ? 'var(--primary-dark)' :
+                      log.action === 'REJECTED'                          ? '#991b1b' :
+                      log.action === 'COMPLETED'                         ? '#1e40af' :
+                      log.action === 'ADMIN_CANCEL' || log.action === 'CANCEL_REQUEST' ? '#92400e' :
+                      log.action === 'CONDITION_REPORT'                  ? '#7c3aed' :
+                      log.action === 'SUBMIT_REQUEST'                    ? 'var(--primary)' :
+                      log.action === 'EDIT_REQUEST'                      ? '#854d0e' :
+                      log.action === 'PASSWORD_CHANGE'                   ? '#0369a1' :
+                      log.action === 'BROADCAST'                         ? '#86198f' :
+                      log.action === 'LOGIN'                             ? '#15803d' :
+                      log.action === 'LOGOUT'                            ? 'var(--gray-6)' :
+                      'var(--gray-7)'
+                    %>;
+                  "><%= log.action %></span>
+                </td>
+                <td class="small" style="max-width: 300px;"><%= log.description %></td>
+                <td>
+                  <% if (log.reference_id) { %>
+                    <a href="/admin/appointments/<%= log.appointment_id %>" class="ref-id"><%= log.reference_id %></a>
+                  <% } else { %>
+                    <span class="text-muted xs">—</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function filterLogs() {
+  const q = document.getElementById('logSearch').value.toLowerCase();
+  document.querySelectorAll('.log-row').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>

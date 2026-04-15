@@ -1,0 +1,232 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'calendar'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>Venue Calendar</h1>
+        <p>View all approved and completed bookings across all venues.</p>
+      </div>
+      <a href="/admin/appointments" class="btn btn-primary"><i class="fas fa-list"></i> All Appointments</a>
+    </div>
+
+    <%
+      const now       = moment();
+      const reqMonth  = (typeof req_month !== 'undefined' && req_month) ? req_month : now.format('YYYY-MM');
+      const calMoment = moment(reqMonth, 'YYYY-MM');
+      const prevMonth = calMoment.clone().subtract(1,'month').format('YYYY-MM');
+      const nextMonth = calMoment.clone().add(1,'month').format('YYYY-MM');
+      const startPad  = calMoment.clone().startOf('month').day();
+      const totalDays = calMoment.daysInMonth();
+      const todayStr  = now.format('YYYY-MM-DD');
+
+      const _apts = typeof appointments === 'string' ? JSON.parse(appointments) : appointments;
+
+      // Build eventMap using DATE_FORMAT strings (already YYYY-MM-DD from controller)
+      const eventMap = {};
+      _apts.forEach(function(apt) {
+        const cur = moment(apt.start_date, 'YYYY-MM-DD');
+        const end = moment(apt.end_date || apt.start_date, 'YYYY-MM-DD');
+        while (cur.isSameOrBefore(end, 'day')) {
+          const key = cur.format('YYYY-MM-DD');
+          if (!eventMap[key]) eventMap[key] = [];
+          eventMap[key].push(apt);
+          cur.add(1,'day');
+        }
+      });
+
+      const calColors = ['#16a34a','#0ea5e9','#8b5cf6','#f59e0b','#ef4444','#ec4899','#14b8a6','#f97316'];
+      const venueColorMap = {};
+      venues.forEach(function(v,i) { venueColorMap[v.id] = calColors[i % calColors.length]; });
+
+      const thisMonthDays = Object.keys(eventMap).filter(k => k.startsWith(reqMonth)).length;
+      const thisMonthApts = Object.values(eventMap)
+        .filter((_, i) => Object.keys(eventMap)[i].startsWith(reqMonth))
+        .reduce((a, b) => a + b.length, 0);
+    %>
+
+    <div style="display:grid; grid-template-columns:1fr 280px; gap:1.5rem; align-items:start;">
+
+      <!-- Calendar -->
+      <div class="card" style="padding: 1.25rem;">
+
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+          <div>
+            <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary-dark);"><%= calMoment.format('MMMM YYYY') %></h2>
+            <p class="xs text-muted" style="margin-top:2px;"><%= thisMonthDays %> day<%= thisMonthDays !== 1 ? 's' : '' %> with bookings this month</p>
+          </div>
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <a href="/admin/calendar?month=<%= prevMonth %>" class="btn btn-secondary btn-sm"><i class="fas fa-chevron-left"></i></a>
+            <a href="/admin/calendar" class="btn btn-secondary btn-sm" style="font-size:0.78rem;">Today</a>
+            <a href="/admin/calendar?month=<%= nextMonth %>" class="btn btn-secondary btn-sm"><i class="fas fa-chevron-right"></i></a>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div style="display:flex; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+          <span style="display:flex; align-items:center; gap:5px; font-size:0.72rem; color:var(--gray-6);">
+            <span style="width:12px;height:12px;background:var(--primary);border-radius:3px;display:inline-block;"></span> Today
+          </span>
+          <span style="display:flex; align-items:center; gap:5px; font-size:0.72rem; color:var(--gray-6);">
+            <span style="width:12px;height:12px;background:#f0fdf4;border:1px solid #86efac;border-radius:3px;display:inline-block;"></span> Has bookings
+          </span>
+          <span style="display:flex; align-items:center; gap:5px; font-size:0.72rem; color:var(--gray-6);">
+            <span style="width:12px;height:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:3px;display:inline-block;"></span> Completed
+          </span>
+        </div>
+
+        <!-- Day headers -->
+        <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:3px;">
+          <% ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(dn) { %>
+            <div style="text-align:center; font-size:0.72rem; font-weight:700; color:var(--gray-5); padding:0.4rem 0; text-transform:uppercase; letter-spacing:0.04em;"><%= dn %></div>
+          <% }); %>
+        </div>
+
+        <!-- Day grid -->
+        <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:3px;">
+
+          <% for (var pi = 0; pi < startPad; pi++) { %>
+            <div style="min-height:90px; background:var(--gray-1); border-radius:6px; border:1px solid transparent;"></div>
+          <% } %>
+
+          <% for (var dd = 1; dd <= totalDays; dd++) {
+            var dateStr   = reqMonth + '-' + (dd < 10 ? '0' : '') + dd;
+            var isToday   = dateStr === todayStr;
+            var dayEvents = eventMap[dateStr] || [];
+            var hasEvents = dayEvents.length > 0;
+            var allCompleted = hasEvents && dayEvents.every(function(e){ return e.status === 'completed'; });
+            var cellBg     = isToday ? 'var(--primary)' : allCompleted ? '#eff6ff' : hasEvents ? '#f0fdf4' : 'white';
+            var cellBorder = isToday ? 'var(--primary)' : allCompleted ? '#bfdbfe' : hasEvents ? '#86efac' : 'var(--gray-3)';
+          %>
+            <div onclick="showDay('<%= dateStr %>')"
+              style="min-height:90px; background:<%= cellBg %>; border:1.5px solid <%= cellBorder %>; border-radius:6px; padding:6px; cursor:<%= hasEvents ? 'pointer' : 'default' %>; overflow:hidden; transition:all 0.15s; position:relative;"
+              onmouseover="if(this.dataset.events) this.style.boxShadow='var(--shadow)'"
+              onmouseout="this.style.boxShadow='none'"
+              data-events="<%= hasEvents ? '1' : '' %>">
+
+              <!-- Date number -->
+              <div style="font-size:0.82rem; font-weight:<%= isToday ? '800' : hasEvents ? '700' : '500' %>; color:<%= isToday ? 'white' : 'var(--text)' %>; margin-bottom:4px; line-height:1;">
+                <%= dd %>
+                <% if (isToday) { %>
+                  <span style="background:rgba(255,255,255,0.25); font-size:0.55rem; font-weight:700; border-radius:4px; padding:1px 4px; vertical-align:middle; margin-left:2px;">TODAY</span>
+                <% } %>
+              </div>
+
+              <!-- Events -->
+              <% if (isToday && hasEvents) { %>
+                <div style="display:flex; gap:3px; flex-wrap:wrap; margin-top:2px;">
+                  <% dayEvents.slice(0,3).forEach(function(ev) { %>
+                    <div style="width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.9);"></div>
+                  <% }); %>
+                  <% if (dayEvents.length > 3) { %>
+                    <span style="font-size:0.55rem;color:rgba(255,255,255,0.8);font-weight:700;">+<%= dayEvents.length-3 %></span>
+                  <% } %>
+                </div>
+              <% } else { %>
+                <% dayEvents.slice(0,2).forEach(function(ev) {
+                  var evColor = venueColorMap[ev.venue_id] || '#16a34a';
+                  var isCompleted = ev.status === 'completed';
+                %>
+                  <div style="background:<%= isCompleted ? '#dbeafe' : evColor+'18' %>; color:<%= isCompleted ? '#1e40af' : evColor %>; border-left:2px solid <%= isCompleted ? '#3b82f6' : evColor %>; font-size:0.6rem; font-weight:700; border-radius:0 3px 3px 0; padding:2px 4px; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.3;">
+                    <%= ev.activity_name %>
+                  </div>
+                <% }); %>
+                <% if (dayEvents.length > 2) { %>
+                  <div style="font-size:0.6rem; color:var(--gray-5); font-weight:600; padding:1px 0;">+<%= dayEvents.length - 2 %> more</div>
+                <% } %>
+              <% } %>
+
+            </div>
+          <% } %>
+
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+
+        <!-- Venue Legend -->
+        <div class="card">
+          <div style="font-weight:700; font-size:0.82rem; color:var(--gray-7); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.875rem;">
+            <i class="fas fa-map-marker-alt" style="color:var(--primary);"></i> Venues
+          </div>
+          <% venues.forEach(function(v) { %>
+            <div style="display:flex; align-items:center; gap:0.625rem; padding:0.375rem 0; border-bottom:1px solid var(--gray-2); font-size:0.82rem;">
+              <span style="width:10px; height:10px; border-radius:3px; background:<%= venueColorMap[v.id] %>; flex-shrink:0;"></span>
+              <span style="font-weight:600; color:var(--text);"><%= v.name %></span>
+            </div>
+          <% }); %>
+        </div>
+
+        <!-- Event detail panel -->
+        <div class="card">
+          <div style="font-weight:700; font-size:0.82rem; color:var(--gray-7); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.875rem;" id="panelTitle">
+            <i class="fas fa-calendar-day" style="color:var(--primary);"></i> Event Details
+          </div>
+          <div id="panelContent" style="font-size:0.8rem; color:var(--gray-4); text-align:center; padding:1.5rem 0;">
+            <i class="fas fa-hand-pointer" style="font-size:1.5rem; display:block; margin-bottom:0.5rem; opacity:0.3;"></i>
+            Click a date to view events
+          </div>
+        </div>
+
+        <!-- Month Summary -->
+        <div class="card" style="background:var(--primary-pale); border-color:var(--primary-light);">
+          <div style="font-weight:700; font-size:0.82rem; color:var(--primary-dark); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:0.875rem;">
+            <i class="fas fa-chart-bar"></i> <%= calMoment.format('MMMM') %> Summary
+          </div>
+          <div style="font-size:0.82rem; color:var(--primary-dark); line-height:2;">
+            <div><strong><%= _apts.filter(a => a.start_date && a.start_date.startsWith(reqMonth)).length %></strong> bookings this month</div>
+            <div><strong><%= thisMonthDays %></strong> days with events</div>
+            <div><strong><%= _apts.filter(a => a.start_date && a.start_date.startsWith(reqMonth) && a.status === 'completed').length %></strong> completed</div>
+            <div><strong><%= _apts.filter(a => a.start_date && a.start_date.startsWith(reqMonth) && a.status === 'approved').length %></strong> upcoming</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+var EVENT_MAP    = <%- JSON.stringify(eventMap) %>;
+var VENUE_COLORS = <%- JSON.stringify(venueColorMap) %>;
+
+function showDay(dateStr) {
+  var events = EVENT_MAP[dateStr];
+  if (!events || !events.length) return;
+
+  var d     = new Date(dateStr + 'T00:00:00');
+  var label = d.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  document.getElementById('panelTitle').innerHTML =
+    '<i class="fas fa-calendar-day" style="color:var(--primary);margin-right:5px;"></i>' + label;
+
+  document.getElementById('panelContent').innerHTML = events.map(function(ev) {
+    var color       = VENUE_COLORS[ev.venue_id] || '#16a34a';
+    var isCompleted = ev.status === 'completed';
+    var bgColor     = isCompleted ? '#dbeafe' : color + '18';
+    var bdColor     = isCompleted ? '#3b82f6' : color;
+    var txColor     = isCompleted ? '#1e40af' : color;
+    var statusBadge = isCompleted
+      ? '<span style="background:#eff6ff;color:#1e40af;font-size:0.65rem;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;">Completed</span>'
+      : '<span style="background:#dcfce7;color:#14532d;font-size:0.65rem;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;">Approved</span>';
+
+    return '<div style="border-left:3px solid ' + bdColor + '; padding:0.625rem 0.75rem; margin-bottom:0.625rem; background:' + bgColor + '; border-radius:0 8px 8px 0;">'
+      + '<div style="font-weight:700; font-size:0.82rem; margin-bottom:3px; color:var(--text);">' + ev.activity_name + statusBadge + '</div>'
+      + '<div style="color:var(--gray-6); font-size:0.75rem; margin-bottom:2px;"><i class="fas fa-map-marker-alt" style="width:12px;color:' + txColor + '"></i> ' + ev.venue_name + '</div>'
+      + '<div style="color:var(--gray-6); font-size:0.75rem; margin-bottom:2px;"><i class="fas fa-clock" style="width:12px;color:' + txColor + '"></i> ' + ev.start_time + ' – ' + ev.end_time + '</div>'
+      + '<div style="color:var(--gray-5); font-size:0.72rem; margin-bottom:6px;"><i class="fas fa-user" style="width:12px;"></i> ' + ev.full_name + '</div>'
+      + '<a href="/admin/appointments/' + ev.id + '" style="font-size:0.75rem; color:' + txColor + '; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">'
+      + 'View Details <i class="fas fa-arrow-right" style="font-size:0.65rem;"></i></a>'
+      + '</div>';
+  }).join('');
+}
+</script>

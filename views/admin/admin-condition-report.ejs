@@ -1,0 +1,222 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'appointments'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+      <a href="/admin/appointments/<%= apt.id %>" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+      <h1 style="font-size: 1.25rem; font-weight: 800;">
+        <%= type === 'before' ? 'Before' : 'After' %>-Event Condition Report
+      </h1>
+      <span class="ref-id"><%= apt.reference_id %></span>
+    </div>
+
+    <% if (messages.error && messages.error.length > 0) { %>
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= messages.error[0] %></div>
+    <% } %>
+
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem;">
+
+      <!-- Form -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <i class="fas fa-<%= type === 'before' ? 'camera' : 'clipboard-check' %>" style="color: var(--primary);"></i>
+            <%= type === 'before' ? 'Before' : 'After' %>-Event Venue Condition
+          </h3>
+          <% if (existing) { %>
+            <span style="background: #fef3c7; color: #92400e; border-radius: 20px; padding: 3px 10px; font-size: 0.75rem; font-weight: 600;">
+              <i class="fas fa-edit"></i> Updating existing report
+            </span>
+          <% } %>
+        </div>
+
+        <form action="/admin/appointments/<%= apt.id %>/condition/<%= type %>" method="POST" enctype="multipart/form-data">
+
+          <!-- Condition Rating -->
+          <div class="form-group">
+            <label>Overall Venue Condition <span style="color: var(--danger);">*</span></label>
+            <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+              <% [['good','Good','fa-smile','var(--primary)'], ['fair','Fair','fa-meh','var(--warning)'], ['poor','Poor','fa-frown','var(--danger)']].forEach(([val, label, icon, color]) => { %>
+                <label style="flex: 1; cursor: pointer;">
+                  <input type="radio" name="condition_rating" value="<%= val %>" <%= existing && existing.condition_rating === val ? 'checked' : val === 'good' && !existing ? 'checked' : '' %> style="display: none;" class="rating-radio">
+                  <div class="rating-option" data-value="<%= val %>" style="border: 2px solid var(--gray-3); border-radius: var(--radius); padding: 1rem; text-align: center; transition: all 0.2s;">
+                    <i class="fas <%= icon %>" style="font-size: 1.5rem; color: <%= color %>; display: block; margin-bottom: 0.5rem;"></i>
+                    <div style="font-weight: 700; font-size: 0.875rem;"><%= label %></div>
+                  </div>
+                </label>
+              <% }); %>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="form-group">
+            <label>Condition Notes</label>
+            <textarea name="notes" placeholder="Describe the current condition of the venue (e.g., chairs arranged, equipment present, floor clean...)" style="min-height: 120px;"><%= existing ? existing.notes || '' : '' %></textarea>
+          </div>
+
+          <!-- Damage -->
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+              <input type="checkbox" name="has_damage" id="hasDamage" <%= existing && existing.has_damage ? 'checked' : '' %> onchange="document.getElementById('damageSection').style.display = this.checked ? 'block' : 'none'">
+              <span style="color: var(--danger);"><i class="fas fa-exclamation-triangle"></i> Damage or Issues Found</span>
+            </label>
+          </div>
+
+          <div id="damageSection" style="display: <%= existing && existing.has_damage ? 'block' : 'none' %>;">
+            <div class="form-group">
+              <label>Damage Details <span style="color: var(--danger);">*</span></label>
+              <textarea name="damage_details" placeholder="Describe the damage or issues in detail..."><%= existing ? existing.damage_details || '' : '' %></textarea>
+            </div>
+          </div>
+
+          <!-- Photo Upload -->
+          <div class="form-group">
+            <label>Venue Photos <span class="text-muted" style="font-weight: 400;">(Optional — unlimited photos, max 5MB each)</span></label>
+
+            <% if (existing && existing.photo) { %>
+              <div style="margin-bottom: 0.75rem;">
+                <p class="xs text-muted" style="margin-bottom: 0.5rem;">Existing photos — click <strong>×</strong> to remove:</p>
+                <div id="existingPhotosGrid" style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <% existing.photo.split(',').filter(Boolean).forEach((p) => { %>
+                    <div class="existing-photo-wrap" data-photo="<%= p.trim() %>" style="position:relative; width:90px; height:90px;">
+                      <img src="/uploads/<%= p.trim() %>" style="width:100%; height:100%; object-fit:cover; border-radius:var(--radius); border:1px solid var(--gray-3);">
+                      <button type="button" onclick="removeExistingPhoto(this)"
+                        style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:var(--danger); color:white; border:none; cursor:pointer; font-size:0.7rem; font-weight:700; display:flex; align-items:center; justify-content:center; line-height:1; padding:0;">×</button>
+                    </div>
+                  <% }); %>
+                </div>
+              </div>
+              <input type="hidden" name="existing_photos" id="existingPhotosInput" value="<%= existing.photo %>">
+            <% } %>
+
+            <div id="dropZone" onclick="document.getElementById('photoInput').click()"
+              style="border: 2px dashed var(--gray-3); border-radius: var(--radius); padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s; background: var(--gray-1);"
+              ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+              <i class="fas fa-camera" style="font-size: 1.5rem; color: var(--gray-4); display:block; margin-bottom:0.4rem;"></i>
+              <p class="small text-muted" style="margin:0;">Click or drag & drop photos here</p>
+              <p class="xs text-muted" style="margin:0.25rem 0 0;">JPG, PNG, WEBP — no limit</p>
+            </div>
+            <input type="file" id="photoInput" name="photos" accept="image/*" multiple style="display:none;" onchange="addPhotos(this)">
+            <div id="newPhotosGrid" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:0.75rem;"></div>
+            <p id="photoCount" class="xs text-muted" style="margin-top:0.4rem; display:none;"></p>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem;">
+            <a href="/admin/appointments/<%= apt.id %>" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary btn-lg">
+              <i class="fas fa-save"></i> Save <%= type === 'before' ? 'Before' : 'After' %>-Event Report
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Appointment Info -->
+      <div>
+        <div class="card">
+          <h3 style="font-size: 0.875rem; font-weight: 700; margin-bottom: 1rem;"><i class="fas fa-info-circle" style="color: var(--primary);"></i> Appointment Info</h3>
+          <div style="font-size: 0.82rem; line-height: 2;">
+            <div><span class="text-muted">Activity:</span> <strong><%= apt.activity_name %></strong></div>
+            <div><span class="text-muted">Venue:</span> <strong><%= apt.venue_name %></strong></div>
+            <div><span class="text-muted">Date:</span> <strong><%= moment(apt.start_date, 'YYYY-MM-DD').format('MMMM D, YYYY') %></strong></div>
+            <div><span class="text-muted">Time:</span> <strong><%= moment(apt.start_time, 'HH:mm:ss').format('h:mm A') %> – <%= moment(apt.end_time, 'HH:mm:ss').format('h:mm A') %></strong></div>
+            <div><span class="text-muted">Requester:</span> <strong><%= apt.full_name %></strong></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 1rem; background: var(--primary-pale); border-color: var(--primary-light);">
+          <div style="font-size: 0.82rem; color: var(--primary-dark); line-height: 1.8;">
+            <div style="font-weight: 700; margin-bottom: 0.5rem;"><i class="fas fa-lightbulb"></i> How it works</div>
+            <div>1. Submit the <strong>Before</strong> report before the event starts.</div>
+            <div>2. Submit the <strong>After</strong> report once the event ends.</div>
+            <div>3. Once both are submitted, the booking is automatically marked as <strong>Completed</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.rating-radio').forEach(radio => {
+  radio.addEventListener('change', () => updateRating());
+});
+function updateRating() {
+  document.querySelectorAll('.rating-option').forEach(opt => {
+    const radio = opt.closest('label').querySelector('.rating-radio');
+    opt.style.borderColor = radio.checked ? 'var(--primary)' : 'var(--gray-3)';
+    opt.style.background  = radio.checked ? 'var(--primary-pale)' : '';
+  });
+}
+updateRating();
+
+let selectedFiles = [];
+
+function addPhotos(input) {
+  Array.from(input.files).forEach(file => {
+    if (file.size > 5 * 1024 * 1024) { alert('"' + file.name + '" exceeds 5MB and was skipped.'); return; }
+    selectedFiles.push(file);
+  });
+  input.value = '';
+  renderNewPreviews();
+  syncFileInput();
+}
+
+function renderNewPreviews() {
+  const grid = document.getElementById('newPhotosGrid');
+  const count = document.getElementById('photoCount');
+  grid.innerHTML = '';
+  selectedFiles.forEach((file, idx) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative; width:90px; height:90px; flex-shrink:0;';
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:100%; height:100%; object-fit:cover; border-radius:var(--radius); border:1px solid var(--gray-3);';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.innerHTML = '×';
+      btn.style.cssText = 'position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:var(--danger); color:white; border:none; cursor:pointer; font-size:0.75rem; font-weight:700; display:flex; align-items:center; justify-content:center; line-height:1; padding:0;';
+      btn.onclick = () => { selectedFiles.splice(idx, 1); renderNewPreviews(); syncFileInput(); };
+      wrap.appendChild(img); wrap.appendChild(btn); grid.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+  count.style.display = selectedFiles.length > 0 ? 'block' : 'none';
+  count.textContent = selectedFiles.length + ' new photo' + (selectedFiles.length !== 1 ? 's' : '') + ' selected';
+}
+
+function syncFileInput() {
+  const dt = new DataTransfer();
+  selectedFiles.forEach(f => dt.items.add(f));
+  document.getElementById('photoInput').files = dt.files;
+}
+
+function removeExistingPhoto(btn) {
+  const wrap = btn.closest('.existing-photo-wrap');
+  const photo = wrap.getAttribute('data-photo');
+  wrap.remove();
+  const h = document.getElementById('existingPhotosInput');
+  if (h) h.value = h.value.split(',').map(p => p.trim()).filter(p => p !== photo).join(',');
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').style.borderColor = 'var(--primary)';
+  document.getElementById('dropZone').style.background = 'var(--primary-pale)';
+}
+function handleDragLeave(e) {
+  document.getElementById('dropZone').style.borderColor = 'var(--gray-3)';
+  document.getElementById('dropZone').style.background = 'var(--gray-1)';
+}
+function handleDrop(e) {
+  e.preventDefault(); handleDragLeave(e);
+  addPhotos({ files: e.dataTransfer.files });
+}
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,472 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'venues'; %>
+<%- include('../partials/admin-nav') %>
+
+<style>
+.day-card {
+  background: var(--white);
+  border: 1px solid var(--gray-3);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.day-card:hover { box-shadow: var(--shadow); }
+.day-card-header {
+  background: var(--gray-2);
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.day-card-header.has-slots { background: var(--primary-pale); border-bottom: 2px solid var(--primary-light); }
+.day-name { font-weight: 700; font-size: 0.875rem; }
+.slot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--gray-3);
+  font-size: 0.8rem;
+  gap: 0.5rem;
+}
+.slot-row:last-child { border-bottom: none; }
+.slot-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+.slot-blocked .slot-time { color: var(--danger); text-decoration: line-through; opacity: 0.7; }
+.slot-label-badge {
+  background: var(--primary-pale);
+  color: var(--primary-dark);
+  border-radius: 20px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.slot-blocked .slot-label-badge { background: #fee2e2; color: #991b1b; }
+
+.tab-btns { display: flex; border-bottom: 2px solid var(--gray-3); margin-bottom: 1.5rem; }
+.tab-btn {
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--gray-5);
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+}
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+</style>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+    <% if (error_msg && error_msg.length > 0) { %>
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+    <% } %>
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div style="display: flex; align-items: center; gap: 0.875rem;">
+        <a href="/admin/venues" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Venues</a>
+        <div>
+          <h1 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.15rem;">
+            <i class="fas fa-clock" style="color: var(--primary);"></i> Availability — <%= venue.name %>
+          </h1>
+          <p class="text-muted xs">
+            <span class="badge badge-<%= venue.status %>" style="font-size: 0.7rem;"><%= venue.status %></span>
+            &nbsp;<i class="fas fa-users"></i> <%= venue.capacity.toLocaleString() %> capacity
+            &nbsp;<i class="fas fa-map-marker-alt"></i> <%= venue.location || 'N/A' %>
+          </p>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="openAddModal('weekly')">
+        <i class="fas fa-plus"></i> Add Slot
+      </button>
+    </div>
+
+    <!-- Info Banner -->
+    <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+      <i class="fas fa-info-circle"></i>
+      <div>
+        <strong>How availability works:</strong> Set <strong>weekly recurring slots</strong> (e.g. every Monday, Morning) as the default schedule.
+        Use <strong>specific date overrides</strong> to block a day for maintenance or add extra slots for special occasions.
+        Blocked slots will <strong>not</strong> appear to users when booking.
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-btns">
+      <button class="tab-btn active" onclick="switchTab('weekly', this)"><i class="fas fa-redo"></i> Weekly Schedule</button>
+      <button class="tab-btn" onclick="switchTab('overrides', this)"><i class="fas fa-calendar-day"></i> Date Overrides (<%= dateOverrides.length %>)</button>
+    </div>
+
+    <!-- WEEKLY SCHEDULE TAB -->
+    <div class="tab-panel active" id="tab-weekly">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
+        <% days.forEach((dayName, dayIndex) => {
+          const slots = slotsByDay[dayIndex] || [];
+        %>
+          <div class="day-card">
+            <div class="day-card-header <%= slots.length > 0 ? 'has-slots' : '' %>">
+              <div>
+                <div class="day-name"><%= dayName %></div>
+                <div class="xs text-muted"><%= slots.length %> slot<%= slots.length !== 1 ? 's' : '' %></div>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openAddModal('weekly', <%= dayIndex %>)">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+
+            <% if (slots.length === 0) { %>
+              <div style="padding: 1.25rem; text-align: center; color: var(--gray-4);">
+                <i class="fas fa-calendar-times" style="font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+                <span class="xs">No slots. Click + to add.</span>
+              </div>
+            <% } %>
+
+            <% slots.forEach(slot => { %>
+              <div class="slot-row <%= slot.is_blocked ? 'slot-blocked' : '' %>">
+                <div style="flex: 1;">
+                  <div class="slot-time">
+                    <i class="fas fa-<%= slot.is_blocked ? 'ban' : 'clock' %>"></i>
+                    <%= slot.start_time.substring(0,5) %> – <%= slot.end_time.substring(0,5) %>
+                  </div>
+                  <div style="margin-top: 2px;">
+                    <span class="slot-label-badge"><%= slot.slot_label %></span>
+                    <% if (slot.notes) { %><span class="xs text-muted" style="margin-left: 4px;"><%= slot.notes %></span><% } %>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 4px; flex-shrink: 0;">
+                  <button class="btn btn-secondary btn-sm" onclick='openEditModal(<%= JSON.stringify(slot) %>, <%= venue.id %>)' title="Edit">
+                    <i class="fas fa-pencil-alt"></i>
+                  </button>
+                  <form action="/admin/venues/availability/delete/<%= slot.id %>" method="POST" onsubmit="return confirm('Delete this slot?')">
+                    <input type="hidden" name="venue_id" value="<%= venue.id %>">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                  </form>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+
+    <!-- DATE OVERRIDES TAB -->
+    <div class="tab-panel" id="tab-overrides">
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+        <button class="btn btn-primary" onclick="openAddModal('override')">
+          <i class="fas fa-plus"></i> Add Date Override
+        </button>
+      </div>
+
+      <% if (dateOverrides.length === 0) { %>
+        <div class="card" style="text-align: center; padding: 3rem; color: var(--text-light);">
+          <i class="fas fa-calendar-check" style="font-size: 2.5rem; opacity: 0.2; display: block; margin-bottom: 1rem;"></i>
+          <p>No date overrides set. Add specific dates to block or add extra slots.</p>
+        </div>
+      <% } else { %>
+        <div class="card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Day</th>
+                  <th>Slot Label</th>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% dateOverrides.forEach(ov => { %>
+                  <tr>
+                    <td style="font-weight: 700;"><%= moment(ov.specific_date).format('MMM D, YYYY') %></td>
+                    <td class="text-muted small"><%= days[moment(ov.specific_date, 'YYYY-MM-DD').day()] %></td>
+                    <td><span class="slot-label-badge" style="<%= ov.is_blocked ? 'background: #fee2e2; color: #991b1b;' : '' %>"><%= ov.slot_label %></span></td>
+                    <td class="small" style="font-weight: 600;"><%= ov.start_time.substring(0,5) %> – <%= ov.end_time.substring(0,5) %></td>
+                    <td>
+                      <% if (ov.is_blocked) { %>
+                        <span class="badge badge-rejected" style="font-size: 0.7rem;"><i class="fas fa-ban"></i> Blocked</span>
+                      <% } else { %>
+                        <span class="badge badge-approved" style="font-size: 0.7rem;"><i class="fas fa-plus"></i> Extra Slot</span>
+                      <% } %>
+                    </td>
+                    <td class="text-muted small"><%= ov.notes || '—' %></td>
+                    <td>
+                      <div style="display: flex; gap: 4px;">
+                        <button class="btn btn-secondary btn-sm" onclick='openEditModal(<%= JSON.stringify(ov) %>, <%= venue.id %>)'>
+                          <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <form action="/admin/venues/availability/delete/<%= ov.id %>" method="POST" onsubmit="return confirm('Delete this override?')">
+                          <input type="hidden" name="venue_id" value="<%= venue.id %>">
+                          <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i></button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ADD SLOT MODAL ====== -->
+<div id="addSlotModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:2000; align-items:center; justify-content:center;">
+  <div class="card" style="width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl);">
+    <div class="card-header">
+      <h3 class="card-title" id="addModalTitle"><i class="fas fa-plus-circle" style="color: var(--primary);"></i> Add Availability Slot</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('addSlotModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form action="/admin/venues/availability/add" method="POST">
+      <input type="hidden" name="venue_id" value="<%= venue.id %>">
+
+      <!-- Type toggle -->
+      <div style="display: flex; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <button type="button" id="typeWeeklyBtn" class="type-btn active" onclick="setAddType('weekly')">
+          <i class="fas fa-redo"></i> Weekly Recurring
+        </button>
+        <button type="button" id="typeOverrideBtn" class="type-btn" onclick="setAddType('override')">
+          <i class="fas fa-calendar-day"></i> Specific Date
+        </button>
+      </div>
+
+      <!-- Weekly day picker -->
+      <div id="dayOfWeekField" class="form-group">
+        <label>Day of Week <span style="color: var(--danger);">*</span></label>
+        <select name="day_of_week" id="addDayOfWeek">
+          <% days.forEach((d, i) => { %><option value="<%= i %>"><%= d %></option><% }); %>
+        </select>
+      </div>
+
+      <!-- Specific date field -->
+      <div id="specificDateField" class="form-group" style="display: none;">
+        <label>Specific Date <span style="color: var(--danger);">*</span></label>
+        <input type="date" name="specific_date" id="addSpecificDate" min="<%= new Date().toISOString().split('T')[0] %>">
+      </div>
+
+      <div class="form-group">
+        <label>Slot Label <span style="color: var(--danger);">*</span></label>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+          <% ['Morning','Afternoon','Evening','Full Day','Custom'].forEach(l => { %>
+            <button type="button" onclick="setLabel('<%= l %>')" style="padding: 0.3rem 0.75rem; border-radius: 20px; border: 1px solid var(--gray-3); background: var(--gray-1); font-size: 0.75rem; font-weight: 600; cursor: pointer; color: var(--gray-7); transition: all 0.15s;"
+              onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--primary)'"
+              onmouseout="this.style.borderColor='var(--gray-3)'; this.style.color='var(--gray-7)'">
+              <%= l %>
+            </button>
+          <% }); %>
+        </div>
+        <input type="text" name="slot_label" id="addLabel" placeholder="e.g. Morning, Full Day, Seminar Block..." required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Time <span style="color: var(--danger);">*</span></label>
+          <input type="time" name="start_time" id="addStart" required>
+        </div>
+        <div class="form-group">
+          <label>End Time <span style="color: var(--danger);">*</span></label>
+          <input type="time" name="end_time" id="addEnd" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" name="is_blocked" id="addBlocked" style="width: auto;" onchange="toggleBlockedStyle(this)">
+          <span style="font-weight: 700; color: var(--danger);"><i class="fas fa-ban"></i> Block this slot (make unavailable)</span>
+        </label>
+        <div class="xs text-muted" style="margin-top: 0.3rem; margin-left: 1.5rem;">Users will not be able to book during this time.</div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes <span class="text-muted" style="font-weight: 400;">(optional)</span></label>
+        <input type="text" name="notes" placeholder="e.g. Maintenance, Special event, Reserved for admin...">
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--gray-3);">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addSlotModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Slot</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ====== EDIT SLOT MODAL ====== -->
+<div id="editSlotModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:2000; align-items:center; justify-content:center;">
+  <div class="card" style="width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-xl);">
+    <div class="card-header">
+      <h3 class="card-title"><i class="fas fa-pencil-alt" style="color: var(--primary);"></i> Edit Slot</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('editSlotModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form action="/admin/venues/availability/update" method="POST">
+      <input type="hidden" name="id" id="editSlotId">
+      <input type="hidden" name="venue_id" id="editVenueId">
+
+      <div id="editSlotInfo" style="background: var(--gray-1); border-radius: var(--radius); padding: 0.75rem; margin-bottom: 1.25rem; font-size: 0.8rem; color: var(--text-light);">
+        <!-- Filled by JS -->
+      </div>
+
+      <div class="form-group">
+        <label>Slot Label <span style="color: var(--danger);">*</span></label>
+        <input type="text" name="slot_label" id="editLabel" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Time <span style="color: var(--danger);">*</span></label>
+          <input type="time" name="start_time" id="editStart" required>
+        </div>
+        <div class="form-group">
+          <label>End Time <span style="color: var(--danger);">*</span></label>
+          <input type="time" name="end_time" id="editEnd" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+          <input type="checkbox" name="is_blocked" id="editBlocked" style="width: auto;">
+          <span style="font-weight: 700; color: var(--danger);"><i class="fas fa-ban"></i> Block this slot</span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>Notes <span class="text-muted" style="font-weight: 400;">(optional)</span></label>
+        <input type="text" name="notes" id="editNotes" placeholder="e.g. Maintenance, Reserved...">
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--gray-3);">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editSlotModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<style>
+.type-btn {
+  flex: 1; padding: 0.625rem;
+  border: 2px solid var(--gray-3);
+  border-radius: var(--radius);
+  font-size: 0.8rem; font-weight: 600;
+  color: var(--gray-6);
+  cursor: pointer;
+  background: none;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.type-btn.active { border-color: var(--primary); color: var(--primary); background: var(--primary-pale); }
+</style>
+
+<script>
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let addType = 'weekly';
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+function openAddModal(type, dayIndex) {
+  addType = type || 'weekly';
+  setAddType(addType);
+  if (dayIndex !== undefined) {
+    document.getElementById('addDayOfWeek').value = dayIndex;
+  }
+  // Reset form fields
+  document.getElementById('addLabel').value = '';
+  document.getElementById('addStart').value = '';
+  document.getElementById('addEnd').value = '';
+  document.getElementById('addBlocked').checked = false;
+  document.getElementById('addSlotModal').style.display = 'flex';
+}
+
+function setAddType(type) {
+  addType = type;
+  document.getElementById('typeWeeklyBtn').classList.toggle('active', type === 'weekly');
+  document.getElementById('typeOverrideBtn').classList.toggle('active', type === 'override');
+  document.getElementById('dayOfWeekField').style.display = type === 'weekly' ? 'block' : 'none';
+  document.getElementById('specificDateField').style.display = type === 'override' ? 'block' : 'none';
+  document.getElementById('addDayOfWeek').required = type === 'weekly';
+  document.getElementById('addSpecificDate').required = type === 'override';
+  if (type === 'weekly') document.getElementById('addSpecificDate').value = '';
+  else document.getElementById('addDayOfWeek').value = '';
+}
+
+function setLabel(label) {
+  if (label !== 'Custom') {
+    document.getElementById('addLabel').value = label;
+    // Auto-fill times based on label
+    const times = {
+      'Morning':   ['08:00', '12:00'],
+      'Afternoon': ['13:00', '17:00'],
+      'Evening':   ['18:00', '22:00'],
+      'Full Day':  ['08:00', '22:00']
+    };
+    if (times[label]) {
+      document.getElementById('addStart').value = times[label][0];
+      document.getElementById('addEnd').value = times[label][1];
+    }
+  } else {
+    document.getElementById('addLabel').value = '';
+    document.getElementById('addLabel').focus();
+  }
+}
+
+function toggleBlockedStyle(checkbox) {
+  // Visual feedback when blocking
+}
+
+function openEditModal(slot, venueId) {
+  document.getElementById('editSlotId').value = slot.id;
+  document.getElementById('editVenueId').value = venueId;
+  document.getElementById('editLabel').value = slot.slot_label;
+  document.getElementById('editStart').value = slot.start_time ? slot.start_time.substring(0,5) : '';
+  document.getElementById('editEnd').value = slot.end_time ? slot.end_time.substring(0,5) : '';
+  document.getElementById('editBlocked').checked = slot.is_blocked == 1;
+  document.getElementById('editNotes').value = slot.notes || '';
+
+  // Info line
+  let info = '';
+  if (slot.specific_date) {
+    const d = slot.specific_date;
+    info = `<i class="fas fa-calendar-day"></i> Specific date override: <strong>${DAYS[d.getDay()]}, ${d.toLocaleDateString('en-US', {month:'long',day:'numeric',year:'numeric'})}</strong>`;
+  } else {
+    info = `<i class="fas fa-redo"></i> Weekly recurring: <strong>Every ${DAYS[slot.day_of_week]}</strong>`;
+  }
+  document.getElementById('editSlotInfo').innerHTML = info;
+  document.getElementById('editSlotModal').style.display = 'flex';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+// Close on backdrop click
+['addSlotModal','editSlotModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function(e) {
+    if (e.target === this) closeModal(id);
+  });
+});
+</script>

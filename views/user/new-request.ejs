@@ -1,0 +1,271 @@
+<%- include('../partials/header') %>
+<% locals.activePage = ''; %>
+<%- include('../partials/user-nav') %>
+
+<div style="max-width: 1000px; margin: 0 auto; padding: 2rem;">
+  <% if (error_msg && error_msg.length > 0) { %>
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+  <% } %>
+
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1>Submit New Venue Request</h1>
+      <p>Complete the form below to reserve university facilities for your upcoming activity.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 280px; gap: 1.5rem;">
+    <!-- Form -->
+    <div class="card">
+      <!-- Stepper -->
+      <div class="stepper" style="margin-bottom: 2rem;">
+        <div class="step active">
+          <div class="step-circle">1</div>
+          <div class="step-label">EVENT DETAILS</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-circle">2</div>
+          <div class="step-label">VENUE & SCHEDULE</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step">
+          <div class="step-circle">3</div>
+          <div class="step-label">REVIEW</div>
+        </div>
+      </div>
+
+      <form action="/user/new-request" method="POST" enctype="multipart/form-data" id="requestForm">
+        <!-- Event Details Section -->
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+          <div style="width: 36px; height: 36px; background: var(--primary-pale); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <div>
+            <div style="font-weight: 700;">Event Details</div>
+            <div class="text-muted xs">General information about the nature and scope of your activity.</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Activity Name <span style="color: var(--danger);">*</span></label>
+          <input type="text" name="activity_name" placeholder="e.g., 2024 College Foundation Day Opening" required>
+        </div>
+
+        <div class="form-group">
+          <label>Description &amp; Objectives <span style="color: var(--danger);">*</span></label>
+          <textarea name="description" placeholder="Outline the goals and a brief description of the event..." required></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Appointment Type <span style="color: var(--danger);">*</span></label>
+            <select name="appointment_type" id="appointmentType" onchange="checkOther()" required>
+              <option value="">Select category</option>
+              <option>Seminar</option>
+              <option>Workshop</option>
+              <option>Training</option>
+              <option>Ceremony</option>
+              <option>Celebration</option>
+              <option>Sports Game</option>
+              <option>Meeting</option>
+              <option>Orientation</option>
+              <option>Competition</option>
+              <option>Cultural Event</option>
+              <option value="Others">Others (specify)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Expected Attendees</label>
+            <input type="number" name="expected_attendees" placeholder="0" min="0">
+          </div>
+        </div>
+
+        <div class="form-group" id="otherField" style="display: none;">
+          <label>Specify Activity Type</label>
+          <input type="text" name="appointment_type_other" placeholder="Describe the activity type...">
+        </div>
+
+        <!-- Venue & Schedule Section -->
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--gray-3); padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+          <div style="width: 36px; height: 36px; background: var(--primary-pale); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+          <div>
+            <div style="font-weight: 700;">Venue &amp; Scheduling</div>
+            <div class="text-muted xs">Select your preferred location and time slot.</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Campus Venue <span style="color: var(--danger);">*</span></label>
+          <select name="venue_id" id="venueSelect" onchange="updateAvailability()" required>
+            <option value="">Select a facility</option>
+            <% venues.forEach(v => { %>
+              <option value="<%= v.id %>" data-capacity="<%= v.capacity %>" <%= prefill.venue_id == v.id ? 'selected' : '' %>>
+                <%= v.name %> (Capacity: <%= v.capacity.toLocaleString() %>)
+              </option>
+            <% }); %>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Date <span style="color: var(--danger);">*</span></label>
+            <input type="date" name="start_date" value="<%= prefill.date %>" min="<%= new Date().toISOString().split('T')[0] %>" required>
+          </div>
+          <div class="form-group">
+            <label>End Date <span style="color: var(--danger);">*</span></label>
+            <input type="date" name="end_date" value="<%= prefill.date %>" min="<%= new Date().toISOString().split('T')[0] %>" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Time <span style="color: var(--danger);">*</span></label>
+            <input type="time" name="start_time" value="<%= prefill.start ? prefill.start.substring(0,5) : '' %>" required>
+          </div>
+          <div class="form-group">
+            <label>End Time <span style="color: var(--danger);">*</span></label>
+            <input type="time" name="end_time" value="<%= prefill.end ? prefill.end.substring(0,5) : '' %>" required>
+          </div>
+        </div>
+
+        <!-- Recurring Event -->
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius); padding: 1rem; margin: 0.75rem 0 1.25rem;">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; margin-bottom: 0;">
+            <input type="checkbox" name="is_recurring" id="isRecurring" style="width: auto;" onchange="toggleRecurring(this)">
+            <span style="font-weight: 700; color: #1e40af; font-size: 0.875rem;"><i class="fas fa-redo"></i> This is a recurring event</span>
+          </label>
+          <div id="recurringFields" style="display: none; margin-top: 1rem;">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Recurrence Pattern</label>
+                <select name="recurrence_type">
+                  <option value="weekly">Every Week (same day)</option>
+                  <option value="biweekly">Every 2 Weeks</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Recur Until</label>
+                <input type="date" name="recurrence_end_date" min="<%= new Date().toISOString().split('T')[0] %>">
+                <div class="xs text-muted" style="margin-top: 0.25rem;">All occurrences will be submitted as separate pending requests.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Supporting Documents -->
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--gray-3); padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+          <div style="width: 36px; height: 36px; background: var(--primary-pale); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);">
+            <i class="fas fa-file-upload"></i>
+          </div>
+          <div>
+            <div style="font-weight: 700;">Supporting Documents <span style="color: var(--gray-5); font-weight: 400;">(Optional)</span></div>
+            <div class="text-muted xs">Upload official proposals, faculty approval letters, or risk assessment forms.</div>
+          </div>
+        </div>
+
+        <label for="docUpload" class="file-upload-area" id="uploadArea">
+          <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <div id="uploadText">Click to upload files</div>
+          <div class="text-muted xs">PDF, JPG or PNG (max. 10MB per file)</div>
+          <input type="file" name="supporting_document" id="docUpload" accept=".pdf,.jpg,.jpeg,.png" style="display: none;" onchange="updateUploadText(this)">
+        </label>
+
+        <!-- Actions -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--gray-3);">
+          <a href="/user/dashboard" class="btn btn-secondary">Discard Draft</a>
+          <div style="display: flex; gap: 0.75rem;">
+            <button type="submit" class="btn btn-primary btn-lg">
+              Save &amp; Submit <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <!-- Availability Status -->
+      <div class="card" style="margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.875rem; margin-bottom: 1rem;">
+          <i class="fas fa-calendar-check" style="color: var(--primary);"></i> Availability Status
+        </div>
+        <div class="text-muted xs" style="margin-bottom: 0.5rem;">SELECTED VENUE</div>
+        <div id="selectedVenueName" style="font-weight: 700; font-size: 0.9rem; margin-bottom: 1rem;">No venue selected</div>
+        <div style="display: flex; align-items: center; gap: 8px; background: var(--primary-pale); border-radius: var(--radius); padding: 0.75rem;">
+          <i class="fas fa-check-circle" style="color: var(--primary);"></i>
+          <div>
+            <div style="font-weight: 600; font-size: 0.8rem;">Venue Available</div>
+            <div class="text-muted xs">Your selected time slot is currently open for booking.</div>
+          </div>
+        </div>
+        <div style="margin-top: 1rem;">
+          <div class="xs font-semibold" style="color: var(--gray-5); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">Submission Checklist</div>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin-bottom: 0.4rem; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" style="width: auto;"> Faculty Advisor Approval
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; margin-bottom: 0.4rem; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" style="width: auto;"> Official Event Proposal
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" style="width: auto;"> Request Form Signed
+          </label>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="card" style="background: var(--primary-pale); border-color: var(--primary-light);">
+        <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.875rem; color: var(--primary); margin-bottom: 0.75rem;">
+          <i class="fas fa-lightbulb"></i> Reservation Tips
+        </div>
+        <p class="xs" style="color: var(--primary-dark); line-height: 1.6; margin-bottom: 0.75rem;">
+          Requests must be submitted at least <strong>5 working days</strong> before the activity date for processing and clearance.
+        </p>
+        <p class="xs" style="color: var(--primary-dark); line-height: 1.6; margin-bottom: 0.75rem;">
+          Always attach an approved activity proposal and university clearance for major events involving external visitors.
+        </p>
+        <a href="#" style="font-size: 0.8rem; color: var(--primary); font-weight: 600; text-decoration: none;">Read Venue Guidelines →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function checkOther() {
+  const val = document.getElementById('appointmentType').value;
+  document.getElementById('otherField').style.display = val === 'Others' ? 'block' : 'none';
+}
+
+function updateAvailability() {
+  const sel = document.getElementById('venueSelect');
+  const opt = sel.options[sel.selectedIndex];
+  document.getElementById('selectedVenueName').textContent = opt.text || 'No venue selected';
+}
+
+function updateUploadText(input) {
+  document.getElementById('uploadText').textContent = input.files[0] ? input.files[0].name : 'Click to upload files';
+}
+
+// Set end date = start date min
+document.querySelector('[name="start_date"]').addEventListener('change', function() {
+  document.querySelector('[name="end_date"]').min = this.value;
+  document.querySelector('[name="recurrence_end_date"]').min = this.value;
+});
+
+// Recurring toggle
+function toggleRecurring(cb) {
+  document.getElementById('recurringFields').style.display = cb.checked ? 'block' : 'none';
+  const rd = document.querySelector('[name="recurrence_end_date"]');
+  rd.required = cb.checked;
+}
+
+// Auto-trigger if pre-filled from venues page
+window.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('venueSelect');
+  if (sel.value) updateAvailability();
+});
+</script>

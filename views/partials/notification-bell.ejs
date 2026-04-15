@@ -1,0 +1,378 @@
+<style>
+.notif-wrapper {
+  position: relative;
+}
+
+.notif-bell {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gray-3);
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--gray-6);
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+.notif-bell:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-pale); }
+.notif-bell.has-unread { border-color: var(--primary); color: var(--primary); }
+
+.notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--danger);
+  color: white;
+  font-size: 0.6rem;
+  font-weight: 800;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border: 2px solid white;
+  pointer-events: none;
+}
+
+.notif-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 360px;
+  background: white;
+  border: 1px solid var(--gray-3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  z-index: 9999;
+  overflow: hidden;
+}
+.notif-dropdown.open { display: block; animation: dropIn 0.18s ease; }
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.notif-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--gray-3);
+}
+.notif-dropdown-header h4 { font-size: 0.9rem; font-weight: 800; }
+
+.notif-list {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--gray-3);
+  cursor: pointer;
+  transition: background 0.15s;
+  text-decoration: none;
+  color: inherit;
+}
+.notif-item:hover { background: var(--gray-1); }
+.notif-item.unread { background: var(--primary-pale); }
+.notif-item.unread:hover { background: #dcfce7; }
+.notif-item:last-child { border-bottom: none; }
+
+.notif-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.notif-icon.success { background: var(--primary-pale); color: var(--primary); }
+.notif-icon.danger  { background: #fee2e2; color: var(--danger); }
+.notif-icon.info    { background: #eff6ff; color: var(--info); }
+.notif-icon.warning { background: #fffbeb; color: var(--warning); }
+
+.notif-content { flex: 1; min-width: 0; }
+.notif-title   { font-size: 0.8rem; font-weight: 700; line-height: 1.3; margin-bottom: 0.2rem; }
+.notif-msg     { font-size: 0.75rem; color: var(--gray-6); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notif-time    { font-size: 0.65rem; color: var(--gray-4); margin-top: 0.25rem; }
+
+.notif-unread-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.notif-dropdown-footer {
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--gray-3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.notif-empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--gray-4);
+}
+.notif-empty i { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+.notif-empty p { font-size: 0.8rem; }
+
+/* Real-time toast */
+.notif-toast-container {
+  position: fixed;
+  top: 70px;
+  right: 1.25rem;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.notif-toast {
+  background: white;
+  border: 1px solid var(--gray-3);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: 0.875rem 1rem;
+  box-shadow: var(--shadow-xl);
+  min-width: 300px;
+  max-width: 360px;
+  animation: slideIn 0.3s ease;
+  pointer-events: all;
+}
+.notif-toast.danger  { border-left-color: var(--danger); }
+.notif-toast.warning { border-left-color: var(--warning); }
+.notif-toast.info    { border-left-color: var(--info); }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(30px); }
+}
+</style>
+
+<!-- Toast container -->
+<div class="notif-toast-container" id="toastContainer"></div>
+
+<!-- Bell button -->
+<div class="notif-wrapper" id="notifWrapper">
+  <div class="notif-bell <%= unreadCount > 0 ? 'has-unread' : '' %>" id="notifBell" onclick="toggleNotifDropdown(event)" title="Notifications">
+    <i class="fas fa-bell"></i>
+    <% if (unreadCount > 0) { %>
+      <span class="notif-badge" id="notifBadge"><%= unreadCount > 99 ? '99+' : unreadCount %></span>
+    <% } else { %>
+      <span class="notif-badge" id="notifBadge" style="display:none;">0</span>
+    <% } %>
+  </div>
+
+  <!-- Dropdown -->
+  <div class="notif-dropdown" id="notifDropdown">
+    <div class="notif-dropdown-header">
+      <h4><i class="fas fa-bell" style="color: var(--primary);"></i> Notifications</h4>
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <a href="/notifications" class="btn btn-secondary btn-sm" style="font-size: 0.7rem; padding: 0.2rem 0.625rem;">View all</a>
+      </div>
+    </div>
+    <div class="notif-list" id="notifList">
+      <div class="notif-empty">
+        <i class="fas fa-bell-slash"></i>
+        <p>No notifications yet</p>
+      </div>
+    </div>
+    <div class="notif-dropdown-footer">
+      <span class="xs text-muted" id="notifFooterText">—</span>
+      <a href="/notifications" style="font-size: 0.75rem; color: var(--primary); font-weight: 700; text-decoration: none;">See all →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Dropdown toggle ───────────────────────────────────────────────────────
+let dropdownOpen = false;
+
+function toggleNotifDropdown(e) {
+  e.stopPropagation();
+  dropdownOpen = !dropdownOpen;
+  document.getElementById('notifDropdown').classList.toggle('open', dropdownOpen);
+  if (dropdownOpen) loadDropdown();
+}
+
+document.addEventListener('click', () => {
+  if (dropdownOpen) {
+    dropdownOpen = false;
+    document.getElementById('notifDropdown').classList.remove('open');
+  }
+});
+
+document.getElementById('notifDropdown').addEventListener('click', e => e.stopPropagation());
+
+// ─── Load dropdown data ────────────────────────────────────────────────────
+async function loadDropdown() {
+  try {
+    const res  = await fetch('/notifications/data');
+    const data = await res.json();
+    renderDropdown(data.notifications, data.unreadCount);
+  } catch (_) {}
+}
+
+const TYPE_ICON = {
+  success: { icon: 'fa-check-circle',     cls: 'success' },
+  danger:  { icon: 'fa-times-circle',     cls: 'danger'  },
+  warning: { icon: 'fa-exclamation-triangle', cls: 'warning' },
+  info:    { icon: 'fa-info-circle',      cls: 'info'    }
+};
+
+function timeAgo(dateStr) {
+  const now  = Date.now();
+  const then = new Date(dateStr).getTime();
+  const diff = Math.floor((now - then) / 1000);
+  if (diff < 60)   return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+function renderDropdown(notifications, unreadCount) {
+  const list   = document.getElementById('notifList');
+  const badge  = document.getElementById('notifBadge');
+  const bell   = document.getElementById('notifBell');
+  const footer = document.getElementById('notifFooterText');
+
+  // Badge
+  if (unreadCount > 0) {
+    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+    badge.style.display = 'flex';
+    bell.classList.add('has-unread');
+  } else {
+    badge.style.display = 'none';
+    bell.classList.remove('has-unread');
+  }
+  footer.textContent = unreadCount > 0 ? unreadCount + ' unread' : 'All caught up';
+
+  if (!notifications.length) {
+    list.innerHTML = `<div class="notif-empty"><i class="fas fa-bell-slash"></i><p>No notifications yet</p></div>`;
+    return;
+  }
+
+  list.innerHTML = notifications.map(n => {
+    const t = TYPE_ICON[n.type] || TYPE_ICON.info;
+    const link = n.appointment_id
+      ? (window.location.pathname.startsWith('/admin') ? `/admin/appointments/${n.appointment_id}` : `/user/my-requests/${n.appointment_id}`)
+      : '/notifications';
+    return `<a class="notif-item ${n.is_read ? '' : 'unread'}" href="${link}"
+               onclick="markRead(event, ${n.id}, '${link}')">
+      <div class="notif-icon ${t.cls}"><i class="fas ${t.icon}"></i></div>
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-msg">${n.message}</div>
+        <div class="notif-time">${timeAgo(n.created_at)}</div>
+      </div>
+      ${!n.is_read ? '<div class="notif-unread-dot"></div>' : ''}
+    </a>`;
+  }).join('');
+}
+
+async function markRead(e, id, link) {
+  e.preventDefault();
+  await fetch(`/notifications/read/${id}`, { method: 'POST' });
+  window.location.href = link;
+}
+
+async function markAllRead() {
+  await fetch('/notifications/read-all', { method: 'POST' });
+  updateBadge(0);
+  document.querySelectorAll('.notif-item.unread').forEach(el => el.classList.remove('unread'));
+  document.querySelectorAll('.notif-unread-dot').forEach(el => el.remove());
+  document.getElementById('notifFooterText').textContent = 'All caught up';
+}
+
+function updateBadge(count) {
+  const badge = document.getElementById('notifBadge');
+  const bell  = document.getElementById('notifBell');
+  if (count > 0) {
+    badge.textContent = count > 99 ? '99+' : count;
+    badge.style.display = 'flex';
+    bell.classList.add('has-unread');
+  } else {
+    badge.style.display = 'none';
+    bell.classList.remove('has-unread');
+  }
+}
+
+// ─── SSE real-time listener ────────────────────────────────────────────────
+(function connectSSE() {
+  const es = new EventSource('/notifications/stream');
+
+  es.onmessage = function(e) {
+    try {
+      const notif = JSON.parse(e.data);
+      showToast(notif);
+
+      // Bump badge
+      const badge = document.getElementById('notifBadge');
+      const curr  = parseInt(badge.textContent) || 0;
+      updateBadge(curr + 1);
+
+      // If dropdown is open, prepend to list
+      if (dropdownOpen) loadDropdown();
+    } catch (_) {}
+  };
+
+  es.onerror = function() {
+    // Reconnect after 5 s
+    es.close();
+    setTimeout(connectSSE, 5000);
+  };
+})();
+
+function showToast(notif) {
+  const container = document.getElementById('toastContainer');
+  const t = TYPE_ICON[notif.type] || TYPE_ICON.info;
+  const link = notif.appointment_id
+    ? (window.location.pathname.startsWith('/admin') ? `/admin/appointments/${notif.appointment_id}` : `/user/my-requests/${notif.appointment_id}`)
+    : '/notifications';
+  const toast = document.createElement('div');
+  toast.className = `notif-toast ${notif.type || ''}`;
+  toast.style.cursor = 'pointer';
+  toast.innerHTML = `
+    <div style="display:flex; align-items:flex-start; gap:0.625rem;">
+      <div class="notif-icon ${t.cls}" style="flex-shrink:0;"><i class="fas ${t.icon}"></i></div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:800; font-size:0.8rem; margin-bottom:0.2rem;">${notif.title}</div>
+        <div style="font-size:0.75rem; color:var(--gray-6); line-height:1.4;">${notif.message}</div>
+        <div style="font-size:0.65rem; color:var(--gray-4); margin-top:0.2rem;">Click to view</div>
+      </div>
+      <button onclick="event.stopPropagation(); this.closest('.notif-toast').remove()" style="background:none;border:none;cursor:pointer;color:var(--gray-4);font-size:0.85rem;padding:0;flex-shrink:0;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>`;
+  toast.addEventListener('click', () => { window.location.href = link; });
+  container.appendChild(toast);
+  setTimeout(() => {
+    if (!toast.parentNode) return;
+    toast.style.animation = 'slideOut 0.3s ease forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 6000);
+}
+</script>

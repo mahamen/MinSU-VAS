@@ -1,0 +1,127 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'requests'; %>
+<%- include('../partials/user-nav') %>
+
+<div style="max-width: 780px; margin: 2rem auto; padding: 0 1.5rem 3rem;">
+  <% if (error_msg && error_msg.length > 0) { %>
+    <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error_msg %></div>
+  <% } %>
+
+  <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+    <a href="/user/my-requests/<%= appointment.id %>" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+    <div>
+      <h1 style="font-size: 1.2rem; font-weight: 800; margin-bottom: 0.1rem;">✏️ Edit Request</h1>
+      <div class="text-muted xs"><%= appointment.reference_id %> — Only pending requests can be edited.</div>
+    </div>
+  </div>
+
+  <div class="alert alert-info" style="margin-bottom: 1.5rem;">
+    <i class="fas fa-info-circle"></i>
+    <div>Editing this request will keep its <strong>pending</strong> status. The admin will review the updated information. If a conflict exists with your new date/time, the edit will be rejected.</div>
+  </div>
+
+  <div class="card">
+    <form action="/user/my-requests/<%= appointment.id %>/edit" method="POST" enctype="multipart/form-data">
+
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--gray-3);">
+        <div style="width: 36px; height: 36px; background: var(--primary-pale); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);"><i class="fas fa-clipboard-list"></i></div>
+        <div><div style="font-weight: 700;">Event Details</div><div class="xs text-muted">Update your event information below.</div></div>
+      </div>
+
+      <div class="form-group">
+        <label>Activity Name <span style="color:var(--danger);">*</span></label>
+        <input type="text" name="activity_name" value="<%= appointment.activity_name %>" required>
+      </div>
+
+      <div class="form-group">
+        <label>Description & Objectives <span style="color:var(--danger);">*</span></label>
+        <textarea name="description" required><%= appointment.description %></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Activity Type <span style="color:var(--danger);">*</span></label>
+          <select name="appointment_type" id="aptType" onchange="toggleOther(this)" required>
+            <% ['Seminar','Workshop','Training','Ceremony','Celebration','Sports Game','Meeting','Orientation','Competition','Cultural Event','Others'].forEach(t => { %>
+              <option value="<%= t %>" <%= appointment.appointment_type === t ? 'selected' : '' %>><%= t %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="form-group" id="otherTypeGroup" style="display: <%= appointment.appointment_type === 'Others' ? 'block' : 'none' %>;">
+          <label>Specify Type</label>
+          <input type="text" name="appointment_type_other" value="<%= appointment.appointment_type_other || '' %>" placeholder="e.g. Exhibit">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Expected Attendees <span style="color:var(--danger);">*</span></label>
+        <input type="number" name="expected_attendees" value="<%= appointment.expected_attendees %>" min="1" required>
+      </div>
+
+      <div style="border-top: 1px solid var(--gray-3); margin: 1.5rem 0; padding-top: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div style="width: 36px; height: 36px; background: var(--primary-pale); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--primary);"><i class="fas fa-map-marker-alt"></i></div>
+          <div><div style="font-weight: 700;">Venue & Schedule</div><div class="xs text-muted">Update venue and date/time information.</div></div>
+        </div>
+
+        <div class="form-group">
+          <label>Venue <span style="color:var(--danger);">*</span></label>
+          <select name="venue_id" required>
+            <% venues.forEach(v => { %>
+              <option value="<%= v.id %>" <%= appointment.venue_id == v.id ? 'selected' : '' %>><%= v.name %> (Cap: <%= v.capacity.toLocaleString() %>)</option>
+            <% }); %>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Date <span style="color:var(--danger);">*</span></label>
+            <input type="date" name="start_date" value="<%= moment(appointment.start_date, 'YYYY-MM-DD').format('YYYY-MM-DD') %>" min="<%= new Date().toISOString().split('T')[0] %>" required>
+          </div>
+          <div class="form-group">
+            <label>End Date <span style="color:var(--danger);">*</span></label>
+            <input type="date" name="end_date" value="<%= moment(appointment.end_date, 'YYYY-MM-DD').format('YYYY-MM-DD') %>" min="<%= new Date().toISOString().split('T')[0] %>" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Start Time <span style="color:var(--danger);">*</span></label>
+            <input type="time" name="start_time" value="<%= appointment.start_time.substring(0,5) %>" required>
+          </div>
+          <div class="form-group">
+            <label>End Time <span style="color:var(--danger);">*</span></label>
+            <input type="time" name="end_time" value="<%= appointment.end_time.substring(0,5) %>" required>
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--gray-3); padding-top: 1.25rem;">
+        <div class="form-group">
+          <label>Supporting Document <span class="text-muted xs">(optional — leave blank to keep existing)</span></label>
+          <% if (appointment.supporting_document) { %>
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; padding: 0.625rem 0.875rem; background: var(--gray-1); border-radius: var(--radius); font-size: 0.8rem;">
+              <i class="fas fa-paperclip" style="color: var(--primary);"></i>
+              <span>Current: <strong><%= appointment.supporting_document %></strong></span>
+              <a href="/uploads/<%= appointment.supporting_document %>" target="_blank" class="btn btn-secondary btn-sm" style="margin-left: auto; font-size: 0.7rem;">View</a>
+            </div>
+          <% } %>
+          <input type="file" name="supporting_document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--gray-3); margin-top: 0.5rem;">
+        <a href="/user/my-requests/<%= appointment.id %>" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function toggleOther(sel) {
+  document.getElementById('otherTypeGroup').style.display = sel.value === 'Others' ? 'block' : 'none';
+}
+</script>

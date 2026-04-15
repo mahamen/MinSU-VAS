@@ -1,0 +1,236 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'venues'; %>
+<%- include('../partials/user-nav') %>
+
+<div style="display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 60px);">
+  <!-- Venue List Sidebar -->
+  <div style="background: white; border-right: 1px solid var(--gray-3); padding: 1.5rem; overflow-y: auto;">
+    <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--gray-6); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem;">
+      <i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> Campus Venues
+    </div>
+
+    <% venues.forEach(v => { %>
+      <a href="/user/venues?venue=<%= v.id %>&month=<%= currentMonth %>"
+         style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.875rem; border-radius: var(--radius-lg); text-decoration: none; margin-bottom: 0.5rem; border: 2px solid <%= selectedVenue && selectedVenue.id === v.id ? 'var(--primary)' : 'transparent' %>; background: <%= selectedVenue && selectedVenue.id === v.id ? 'var(--primary-pale)' : 'var(--gray-1)' %>; transition: all 0.2s;">
+        <div style="width: 56px; height: 56px; border-radius: 8px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); display: flex; align-items: center; justify-content: center; color: white; font-size: 1.25rem; flex-shrink: 0;">
+          <i class="fas fa-<%= v.venue_type === 'indoor' ? 'building' : v.venue_type === 'outdoor' ? 'tree' : 'door-open' %>"></i>
+        </div>
+        <div style="min-width: 0;">
+          <div style="font-weight: 700; font-size: 0.875rem; color: var(--text); margin-bottom: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= v.name %></div>
+          <div class="text-muted xs" style="margin-bottom: 0.4rem;"><%= v.venue_type.charAt(0).toUpperCase() + v.venue_type.slice(1) %></div>
+          <span class="badge badge-<%= v.status %>" style="font-size: 0.65rem; padding: 0.15rem 0.5rem;">
+            <%= v.status.charAt(0).toUpperCase() + v.status.slice(1) %>
+          </span>
+          <span style="margin-left: 6px; font-size: 0.7rem; color: var(--gray-5);"><i class="fas fa-users"></i> <%= v.capacity.toLocaleString() %></span>
+        </div>
+      </a>
+    <% }); %>
+
+    <div style="background: var(--primary-pale); border: 1px solid var(--primary-light); border-radius: var(--radius); padding: 0.875rem; margin-top: 1rem;">
+      <div style="font-weight: 700; font-size: 0.8rem; color: var(--primary); margin-bottom: 0.5rem;">
+        <i class="fas fa-info-circle"></i> Booking Info
+      </div>
+      <p class="xs" style="color: var(--primary-dark); line-height: 1.6;">
+        Selection of dates and slots is subject to university approval. Ensure all event documentation is ready before proceeding to request.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div style="padding: 2rem; background: var(--gray-1);">
+    <% if (selectedVenue) { %>
+      <!-- Venue Header -->
+      <div style="background: white; border-radius: var(--radius-lg); padding: 1.25rem; display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-3);">
+        <div style="width: 80px; height: 80px; border-radius: var(--radius); background: linear-gradient(135deg, var(--primary-dark), var(--primary)); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; flex-shrink: 0;">
+          <i class="fas fa-building"></i>
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.25rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 800;"><%= selectedVenue.name %></h2>
+            <span class="badge badge-<%= selectedVenue.status %>"><%= selectedVenue.status.charAt(0).toUpperCase() + selectedVenue.status.slice(1) %></span>
+          </div>
+          <p class="text-muted small"><%= selectedVenue.description %></p>
+          <div style="display: flex; gap: 1.5rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--gray-6);">
+            <span><i class="fas fa-users" style="color: var(--primary);"></i> <%= selectedVenue.capacity.toLocaleString() %> people Capacity</span>
+            <span><i class="fas fa-map-marker-alt" style="color: var(--primary);"></i> <%= selectedVenue.location %></span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 220px; gap: 1.5rem;">
+        <!-- Calendar -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">
+              <%= moment(currentMonth, 'YYYY-MM').format('MMMM YYYY') %>
+            </h3>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem;">
+                <span style="width: 12px; height: 12px; background: white; border: 1px solid var(--gray-3); border-radius: 3px; display: inline-block;"></span> Available
+                <span style="width: 12px; height: 12px; background: #fef3c7; border-radius: 3px; display: inline-block; margin-left: 8px;"></span> Booked
+              </div>
+              <a href="/user/venues?venue=<%= selectedVenue.id %>&month=<%= moment(currentMonth, 'YYYY-MM').subtract(1, 'month').format('YYYY-MM') %>"
+                 class="btn btn-secondary btn-sm"><i class="fas fa-chevron-left"></i></a>
+              <a href="/user/venues?venue=<%= selectedVenue.id %>&month=<%= moment(currentMonth, 'YYYY-MM').add(1, 'month').format('YYYY-MM') %>"
+                 class="btn btn-secondary btn-sm"><i class="fas fa-chevron-right"></i></a>
+            </div>
+          </div>
+
+          <!-- Cal Grid -->
+          <% const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']; %>
+          <div class="calendar-grid">
+            <% dayNames.forEach(d => { %><div class="cal-header"><%= d %></div><% }); %>
+            <%
+              const firstDay = moment(currentMonth, 'YYYY-MM').startOf('month');
+              const lastDay = moment(currentMonth, 'YYYY-MM').endOf('month');
+              const startPad = firstDay.day();
+              const totalDays = lastDay.date();
+              const today = moment();
+
+              // Build booked dates set — expand multi-day bookings across every day
+              // in their range so the calendar highlights all booked days correctly
+              const bookedSet = {};
+              bookedDates.forEach(b => {
+                const cur = moment(b.start_date, 'YYYY-MM-DD');
+                const end = moment(b.end_date,   'YYYY-MM-DD');
+                while (cur.isSameOrBefore(end, 'day')) {
+                  bookedSet[cur.format('YYYY-MM-DD')] = true;
+                  cur.add(1, 'day');
+                }
+              });
+            %>
+            <%
+              for (let i = 0; i < startPad; i++) {
+            %>
+              <div class="cal-day other-month"></div>
+            <% } %>
+            <% for (let d = 1; d <= totalDays; d++) {
+              const dateStr = `${currentMonth}-${String(d).padStart(2, '0')}`;
+              const isToday = today.format('YYYY-MM-DD') === dateStr;
+              const isBooked = bookedSet[dateStr];
+            %>
+              <div class="cal-day <%= isToday ? 'today' : '' %> <%= isBooked ? 'booked' : '' %>">
+                <%= d %>
+                <% if (isBooked) { %><div class="dot" style="background: var(--warning);"></div><% } %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Slot Picker -->
+        <div>
+          <div class="card">
+            <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.875rem; margin-bottom: 0.5rem;">
+              <i class="fas fa-calendar" style="color: var(--primary);"></i>
+              <span id="slotDateLabel">Select a date</span>
+            </div>
+            <div class="text-muted xs" style="margin-bottom: 1rem;">Available slots for <%= selectedVenue.name %></div>
+
+            <div id="slotPicker">
+              <div style="text-align: center; color: var(--gray-4); padding: 1.5rem 0;">
+                <i class="fas fa-hand-pointer" style="font-size: 1.5rem; display: block; margin-bottom: 0.5rem;"></i>
+                <span class="xs">Click a date on the calendar to see available slots.</span>
+              </div>
+            </div>
+
+            <div id="bookBtn" style="display: none; margin-top: 1rem;">
+              <a id="bookLink" href="/user/new-request?venue=<%= selectedVenue.id %>"
+                 style="display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary); color: white; border-radius: var(--radius); padding: 0.875rem; font-weight: 700; font-size: 0.875rem; text-decoration: none;">
+                <i class="fas fa-plus"></i> Book this Slot
+              </a>
+              <p class="xs text-muted" style="text-align: center; margin-top: 0.5rem; line-height: 1.5;">
+                By clicking book, you agree to the MinSU Venue Usage Guidelines.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% } else { %>
+      <div style="text-align: center; padding: 4rem; color: var(--text-light);">
+        <i class="fas fa-map-marker-alt" style="font-size: 3rem; opacity: 0.2; display: block; margin-bottom: 1rem;"></i>
+        <p>Select a venue from the left to view availability.</p>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<% if (selectedVenue) { %>
+<script>
+const VENUE_ID = <%= selectedVenue.id %>;
+let selectedDate = null;
+let selectedSlotId = null;
+
+// Override calendar day click to load slots
+document.querySelectorAll('.cal-day:not(.other-month)').forEach(cell => {
+  const dayNum = parseInt(cell.textContent.trim());
+  if (!dayNum) return;
+  const month = '<%= currentMonth %>';
+  const dateStr = `${month}-${String(dayNum).padStart(2,'0')}`;
+
+  cell.onclick = () => {
+    // Highlight selection
+    document.querySelectorAll('.cal-day').forEach(c => c.classList.remove('selected'));
+    cell.classList.add('selected');
+    selectedDate = dateStr;
+    selectedSlotId = null;
+    loadSlots(dateStr);
+  };
+});
+
+async function loadSlots(date) {
+  const label = document.getElementById('slotDateLabel');
+  const picker = document.getElementById('slotPicker');
+  const bookBtn = document.getElementById('bookBtn');
+
+  const d = new Date(date + 'T00:00:00');
+  label.textContent = d.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  picker.innerHTML = '<div style="text-align:center; padding: 1rem;"><i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size:1.5rem;"></i></div>';
+  bookBtn.style.display = 'none';
+
+  try {
+    const res = await fetch(`/admin/api/venue-slots?venue_id=${VENUE_ID}&date=${date}`);
+    const slots = await res.json();
+
+    if (slots.length === 0) {
+      picker.innerHTML = `<div style="text-align:center; padding: 1.5rem; color: var(--gray-4);">
+        <i class="fas fa-calendar-times" style="font-size: 1.5rem; display:block; margin-bottom: 0.5rem;"></i>
+        <span class="xs">No available slots for this date.</span>
+      </div>`;
+      return;
+    }
+
+    picker.innerHTML = slots.map(slot => {
+      const available = slot.is_available && !slot.is_booked;
+      return `<div onclick="${available ? `selectSlot(this, '${slot.id}', '${slot.start_time}', '${slot.end_time}')` : ''}"
+        style="display:flex; align-items:center; gap:8px; padding:0.75rem; border:1px solid ${available ? 'var(--gray-3)' : '#fecaca'}; border-radius:var(--radius); margin-bottom:0.5rem; font-size:0.8rem; font-weight:600; cursor:${available ? 'pointer' : 'not-allowed'}; background:${available ? 'white' : '#fef2f2'}; opacity:${available ? '1' : '0.7'}; transition: all 0.15s;"
+        id="slot-${slot.id}">
+        <i class="fas fa-${available ? 'clock' : slot.is_booked ? 'lock' : 'ban'}" style="color:${available ? 'var(--primary)' : 'var(--danger)'}; width:14px;"></i>
+        <div style="flex:1;">
+          <div>${slot.start_time.substring(0,5)} – ${slot.end_time.substring(0,5)}</div>
+          <div style="font-size:0.7rem; color:var(--gray-5); font-weight:500;">${slot.slot_label}</div>
+        </div>
+        ${!available ? `<span style="font-size:0.65rem; background:${slot.is_booked ? '#fef3c7' : '#fee2e2'}; color:${slot.is_booked ? '#92400e' : '#991b1b'}; border-radius:20px; padding:0.15rem 0.5rem; font-weight:700;">${slot.is_booked ? 'Booked' : 'Blocked'}</span>` : ''}
+      </div>`;
+    }).join('');
+  } catch (e) {
+    picker.innerHTML = `<div class="alert alert-error xs">Error loading slots. Please try again.</div>`;
+  }
+}
+
+function selectSlot(el, slotId, startTime, endTime) {
+  document.querySelectorAll('[id^="slot-"]').forEach(s => {
+    s.style.borderColor = 'var(--gray-3)';
+    s.style.background = 'white';
+  });
+  el.style.borderColor = 'var(--primary)';
+  el.style.background = 'var(--primary-pale)';
+  selectedSlotId = slotId;
+
+  const link = document.getElementById('bookLink');
+  link.href = `/user/new-request?venue=${VENUE_ID}&date=${selectedDate}&start=${startTime}&end=${endTime}`;
+  document.getElementById('bookBtn').style.display = 'block';
+}
+</script>
+<% } %>

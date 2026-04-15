@@ -1,0 +1,167 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'notifications'; %>
+<%- include('../partials/admin-nav') %>
+
+<style>
+.notif-page-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--gray-3);
+  transition: background 0.15s;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+}
+.notif-page-item:hover { background: var(--gray-1); }
+.notif-page-item.unread { background: var(--primary-pale); }
+.notif-page-item.unread:hover { background: #dcfce7; }
+.notif-page-item:last-child { border-bottom: none; }
+.unread-indicator {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--primary); border-radius: 0 2px 2px 0;
+}
+.notif-page-icon {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+}
+.notif-page-icon.success { background: var(--primary-pale); color: var(--primary); }
+.notif-page-icon.danger  { background: #fee2e2; color: var(--danger); }
+.notif-page-icon.info    { background: #eff6ff; color: #3b82f6; }
+.notif-page-icon.warning { background: #fffbeb; color: #d97706; }
+.filter-tab {
+  padding: 0.5rem 1.1rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700;
+  border: 1.5px solid var(--gray-3); background: none; color: var(--gray-6);
+  cursor: pointer; text-decoration: none; transition: all 0.15s;
+}
+.filter-tab:hover, .filter-tab.active { border-color: var(--primary); color: var(--primary); background: var(--primary-pale); }
+</style>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+
+    <div class="page-header">
+      <div>
+        <h1 class="page-title"><i class="fas fa-bell" style="color: var(--primary);"></i> Notifications</h1>
+        <p class="text-muted xs">
+          <strong style="color: var(--text);"><%= counts.total %></strong> total ·
+          <strong style="color: var(--primary);"><%= counts.unread %></strong> unread ·
+          <strong style="color: var(--gray-5);"><%= counts.read_count %></strong> read
+        </p>
+      </div>
+      <div style="display: flex; gap: 0.5rem;">
+        <% if (counts.unread > 0) { %>
+          <button onclick="markAllRead()" class="btn btn-secondary btn-sm">
+            <i class="fas fa-check-double"></i> Mark all read
+          </button>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Filter tabs -->
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
+      <a href="/notifications" class="filter-tab <%= filter === 'all' ? 'active' : '' %>">
+        All <span style="opacity:0.7;">(<%= counts.total %>)</span>
+      </a>
+      <a href="/notifications?filter=unread" class="filter-tab <%= filter === 'unread' ? 'active' : '' %>">
+        <i class="fas fa-circle" style="font-size: 0.5rem; color: var(--primary);"></i> Unread <span style="opacity:0.7;">(<%= counts.unread %>)</span>
+      </a>
+      <a href="/notifications?filter=read" class="filter-tab <%= filter === 'read' ? 'active' : '' %>">
+        Read <span style="opacity:0.7;">(<%= counts.read_count %>)</span>
+      </a>
+    </div>
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <% if (notifications.length === 0) { %>
+        <div style="padding: 4rem 2rem; text-align: center; color: var(--gray-4);">
+          <i class="fas fa-bell-slash" style="font-size: 2.5rem; display: block; margin-bottom: 1rem; opacity: 0.3;"></i>
+          <p style="font-weight: 700;">No notifications here</p>
+          <p class="xs text-muted" style="margin-top: 0.25rem;">
+            <% if (filter === 'unread') { %>You've read everything — all caught up!
+            <% } else { %>Notifications will appear here when users submit new requests.
+            <% } %>
+          </p>
+        </div>
+      <% } %>
+
+      <% const TYPE_ICON = { success: 'fa-check-circle', danger: 'fa-times-circle', info: 'fa-info-circle', warning: 'fa-exclamation-triangle' }; %>
+      <% notifications.forEach(n => {
+        const icon = TYPE_ICON[n.type] || 'fa-info-circle';
+        const link = n.appointment_id ? `/admin/appointments/${n.appointment_id}` : '#';
+      %>
+        <div class="notif-page-item <%= n.is_read ? '' : 'unread' %>" onclick="openNotif(<%= n.id %>, '<%= link %>')">
+          <% if (!n.is_read) { %><div class="unread-indicator"></div><% } %>
+          <div class="notif-page-icon <%= n.type || 'info' %>">
+            <i class="fas <%= icon %>"></i>
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.25rem;">
+              <span style="font-weight: 700; font-size: 0.875rem; line-height: 1.3;"><%= n.title %></span>
+              <span style="font-size: 0.7rem; color: var(--gray-4); white-space: nowrap; flex-shrink: 0;">
+                <%= moment(n.created_at).fromNow() %>
+              </span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--gray-6); line-height: 1.5; margin: 0;"><%= n.message %></p>
+            <% if (n.reference_id) { %>
+              <span style="font-size: 0.7rem; color: var(--primary); font-weight: 600; margin-top: 0.3rem; display: inline-block;">
+                <i class="fas fa-tag"></i> <%= n.reference_id %>
+              </span>
+            <% } %>
+          </div>
+          <div style="display: flex; gap: 4px; flex-shrink: 0;">
+            <% if (!n.is_read) { %>
+              <button onclick="event.stopPropagation(); markOneRead(<%= n.id %>, this)" class="btn btn-secondary btn-sm" title="Mark as read" style="padding: 0.25rem 0.5rem; white-space:nowrap;">
+                <i class="fas fa-check"></i>
+              </button>
+            <% } else { %>
+              <span style="font-size:0.68rem; color:var(--gray-4); padding: 0.25rem 0.4rem;">
+                <i class="fas fa-check-double"></i>
+              </span>
+            <% } %>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+function openNotif(id, link) {
+  fetch(`/notifications/read/${id}`, { method: 'POST' });
+  if (link && link !== '#') window.location.href = link;
+}
+function markOneRead(id, btn) {
+  fetch(`/notifications/read/${id}`, { method: 'POST' }).then(() => {
+    const item = btn.closest('.notif-page-item');
+    item.classList.remove('unread');
+    const dot = item.querySelector('.unread-indicator');
+    if (dot) dot.remove();
+    btn.outerHTML = '<span style="font-size:0.68rem; color:var(--gray-4); padding: 0.25rem 0.4rem;"><i class="fas fa-check-double"></i></span>';
+  });
+}
+function markAllRead() {
+  fetch('/notifications/read-all', { method: 'POST' }).then(() => {
+    document.querySelectorAll('.notif-page-item.unread').forEach(item => {
+      item.classList.remove('unread');
+      const dot = item.querySelector('.unread-indicator');
+      if (dot) dot.remove();
+      const btn = item.querySelector('button[title="Mark as read"]');
+      if (btn) btn.outerHTML = '<span style="font-size:0.68rem; color:var(--gray-4); padding: 0.25rem 0.4rem;"><i class="fas fa-check-double"></i></span>';
+    });
+    const markAllBtn = document.querySelector('button[onclick="markAllRead()"]');
+    if (markAllBtn) markAllBtn.closest('form') ? markAllBtn.closest('form').remove() : markAllBtn.remove();
+  });
+}
+</script>
+<style>
+@keyframes fadeOut { to { opacity: 0; max-height: 0; padding: 0; overflow: hidden; } }
+</style>

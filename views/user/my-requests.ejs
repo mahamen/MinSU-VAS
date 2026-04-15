@@ -1,0 +1,183 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'requests'; %>
+<%- include('../partials/user-nav') %>
+
+<div style="max-width: 1100px; margin: 0 auto; padding: 2rem;">
+  <% if (success_msg && success_msg.length > 0) { %>
+    <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+  <% } %>
+
+  <div class="page-header">
+    <div class="page-header-content">
+      <h1>My Request Tracking</h1>
+      <p>Monitor the status and details of your university venue applications.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <form class="search-bar" action="/user/my-requests" method="GET" style="max-width: 250px;">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" name="search" placeholder="Find Request..." value="<%= filters.search %>">
+        <input type="hidden" name="status" value="<%= filters.status %>">
+      </form>
+      <a href="/user/new-request" class="btn btn-primary"><i class="fas fa-plus"></i> New Appointment</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Requests</div>
+      <div class="stat-value"><%= stats.total || 0 %></div>
+      <div class="stat-sub">+2 this month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved</div>
+      <div class="stat-value" style="color: var(--primary);"><%= stats.approved || 0 %></div>
+      <div class="stat-sub">Confirmed bookings</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending Review</div>
+      <div class="stat-value" style="color: var(--warning);"><%= stats.pending || 0 %></div>
+      <div class="stat-sub">Awaiting admin review</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rejected</div>
+      <div class="stat-value" style="color: var(--danger);"><%= stats.rejected || 0 %></div>
+      <div class="stat-sub">Did not meet criteria</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 260px; gap: 1.5rem; margin-top: 1.5rem;">
+    <!-- Table -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Request History</h3>
+          <p class="text-muted xs">A detailed list of all your venue booking submissions</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <% ['', 'pending', 'approved', 'rejected', 'cancelled'].forEach(s => { %>
+            <a href="/user/my-requests?status=<%= s %>&search=<%= filters.search %>"
+               class="btn btn-sm <%= filters.status === s ? 'btn-primary' : 'btn-secondary' %>">
+              <%= s ? s.charAt(0).toUpperCase() + s.slice(1) : 'All' %>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+
+      <% if (appointments.length === 0) { %>
+        <div style="text-align: center; padding: 3rem; color: var(--text-light);">
+          <i class="fas fa-inbox" style="font-size: 3rem; opacity: 0.2; display: block; margin-bottom: 1rem;"></i>
+          No requests found.
+        </div>
+      <% } else { %>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Activity &amp; Venue</th>
+                <th>Schedule</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% appointments.forEach(apt => { %>
+                <tr>
+                  <td><span class="ref-id"><%= apt.reference_id %></span></td>
+                  <td>
+                    <div style="font-weight: 600;"><%= apt.activity_name %></div>
+                    <div class="text-muted xs"><i class="fas fa-map-marker-alt"></i> <%= apt.venue_name %></div>
+                  </td>
+                  <td>
+                    <div class="small"><%= moment(apt.start_date, 'YYYY-MM-DD').format('MMM D, YYYY') %></div>
+                    <div class="text-muted xs">
+                      <%= moment(apt.start_time, 'HH:mm:ss').format('h:mm A') %> – <%= moment(apt.end_time, 'HH:mm:ss').format('h:mm A') %>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-<%= apt.status %>">
+                      <% if (apt.status === 'pending') { %><i class="fas fa-clock"></i><% } %>
+                      <% if (apt.status === 'approved') { %><i class="fas fa-check-circle"></i><% } %>
+                      <% if (apt.status === 'rejected') { %><i class="fas fa-times-circle"></i><% } %>
+                      <%= apt.status.charAt(0).toUpperCase() + apt.status.slice(1) %>
+                    </span>
+                  </td>
+                  <td>
+                    <a href="/user/my-requests/<%= apt.id %>" class="btn btn-secondary btn-sm">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <div style="text-align: center; padding: 0.75rem; font-size: 0.8rem; color: var(--text-light); border-top: 1px solid var(--gray-3);">
+          Showing <%= appointments.length %> result<%= appointments.length !== 1 ? 's' : '' %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+      <div class="card" style="margin-bottom: 1rem;">
+        <h3 class="card-title" style="font-size: 0.875rem; margin-bottom: 1rem;">Settings</h3>
+        <div class="xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem;">Notifications</div>
+        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.8rem; margin-bottom: 0.75rem; cursor: pointer; font-weight: 500;">
+          <input type="checkbox" checked style="width: auto; margin-top: 2px;"> 
+          <div><div class="font-semibold">Email Updates</div><div class="text-muted">Receive status alerts via your university email.</div></div>
+        </label>
+        <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">
+          <input type="checkbox" checked style="width: auto; margin-top: 2px;">
+          <div><div class="font-semibold">System Alerts</div><div class="text-muted">Real-time notifications within this portal.</div></div>
+        </label>
+        <a href="#" class="btn btn-secondary btn-sm btn-full" style="margin-top: 1rem;"><i class="fas fa-bell"></i> View Recent Alerts</a>
+      </div>
+      <div class="card" style="background: var(--primary-pale); border-color: var(--primary-light);">
+        <div style="font-weight: 700; font-size: 0.875rem; color: var(--primary); margin-bottom: 0.5rem;">
+          <i class="fas fa-question-circle"></i> Need Help?
+        </div>
+        <p style="font-size: 0.8rem; color: var(--primary-dark); line-height: 1.6; margin-bottom: 0.75rem;">
+          If you encounter any issues with your tracking or notice any discrepancies, reach out to the Facility Coordination Team.
+        </p>
+        <a href="#" style="font-size: 0.8rem; color: var(--primary); font-weight: 600; text-decoration: none;">Visit Support Center →</a>
+        <div style="border-top: 1px solid var(--primary-light); margin-top: 1rem; padding-top: 1rem;">
+          <div class="xs font-semibold text-muted" style="text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">Account</div>
+          <a href="/user/profile" style="display: block; padding: 0.375rem 0; font-size: 0.8rem; color: var(--primary-dark); text-decoration: none; font-weight: 500;">
+            <i class="fas fa-user"></i> Profile Details
+          </a>
+          <a href="mailto:admin@minsu.edu.ph" style="display: block; padding: 0.375rem 0; font-size: 0.8rem; color: var(--primary-dark); text-decoration: none; font-weight: 500;">
+            <i class="fas fa-envelope"></i> Contact Admin
+          </a>
+          <a href="/auth/logout" style="display: block; padding: 0.375rem 0; font-size: 0.8rem; color: var(--danger); text-decoration: none; font-weight: 600;">
+            <i class="fas fa-sign-out-alt"></i> Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="card" style="margin-top: 1.5rem;">
+    <h3 class="card-title" style="margin-bottom: 1.25rem;">Frequently Asked Questions</h3>
+    <details style="border-bottom: 1px solid var(--gray-3); padding-bottom: 1rem; margin-bottom: 1rem;">
+      <summary style="font-size: 0.875rem; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between;">
+        How long does the approval process take? <i class="fas fa-chevron-down" style="color: var(--gray-5);"></i>
+      </summary>
+      <p style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.75rem; line-height: 1.7;">
+        Standard venue requests are typically reviewed within 3-5 working days by the University Facilities Management Office. Priority is given to major institutional events.
+      </p>
+    </details>
+    <details>
+      <summary style="font-size: 0.875rem; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between;">
+        Can I edit my request after it has been approved? <i class="fas fa-chevron-down" style="color: var(--gray-5);"></i>
+      </summary>
+      <p style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.75rem; line-height: 1.7;">
+        Once approved, requests cannot be modified. You may contact the Facilities Office directly to request changes. Cancellations must be made at least 3 days in advance.
+      </p>
+    </details>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,41 @@
+<div class="sidebar">
+  <div class="sidebar-section-title">Main Menu</div>
+  <nav class="sidebar-nav">
+    <a href="/admin/dashboard" class="<%= activePage === 'dashboard' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-th-large"></i></span> Overview
+    </a>
+    <a href="/admin/calendar" class="<%= activePage === 'calendar' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-calendar"></i></span> Venue Calendar
+    </a>
+    <a href="/notifications" class="<%= activePage === 'notifications' ? 'active' : '' %>" style="position: relative;">
+      <span class="icon"><i class="fas fa-bell"></i></span> Notifications
+      <% if (typeof unreadCount !== 'undefined' && unreadCount > 0) { %>
+        <span style="margin-left: auto; background: var(--danger); color: white; font-size: 0.65rem; font-weight: 800; min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;"><%= unreadCount > 99 ? '99+' : unreadCount %></span>
+      <% } %>
+    </a>
+    <a href="/admin/logs" class="<%= activePage === 'logs' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-history"></i></span> History
+    </a>
+    <a href="/admin/users" class="<%= activePage === 'users' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-users"></i></span> User Management
+    </a>
+  </nav>
+  <div class="sidebar-section-title">Manage</div>
+  <nav class="sidebar-nav">
+    <a href="/admin/appointments" class="<%= activePage === 'appointments' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-file-alt"></i></span> All Appointments
+    </a>
+    <a href="/admin/venues" class="<%= activePage === 'venues' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-map-marker-alt"></i></span> Venues
+    </a>
+    <a href="/admin/announcements" class="<%= activePage === 'announcements' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-bullhorn"></i></span> Announcements
+    </a>
+    <a href="/admin/reports" class="<%= activePage === 'reports' ? 'active' : '' %>">
+      <span class="icon"><i class="fas fa-chart-bar"></i></span> Reports
+    </a>
+  </nav>
+  <div style="padding: 0 1rem; margin-top: 1rem;">
+
+  </div>
+</div>

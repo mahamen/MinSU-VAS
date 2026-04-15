@@ -1,0 +1,407 @@
+<%- include('partials/header') %>
+
+<style>
+/* ====== LANDING NAV ====== */
+.landing-nav {
+  background: white;
+  border-bottom: 1px solid var(--gray-3);
+  padding: 0 2rem;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ====== HERO ====== */
+.hero {
+  position: relative;
+  height: 500px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/minsu-campus.png');
+  background-size: cover;
+  background-position: center;
+}
+
+.hero-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(15,45,26,0.88) 0%, rgba(15,45,26,0.6) 60%, rgba(15,45,26,0.2) 100%);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  padding: 0 4rem;
+  max-width: 620px;
+  color: white;
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.3);
+  backdrop-filter: blur(4px);
+  padding: 0.35rem 1rem;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+  color: white;
+}
+
+.hero-content h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.2;
+  margin-bottom: 1rem;
+  color: white;
+}
+
+.hero-content h1 span {
+  color: #a8d5b5;
+}
+
+.hero-content p {
+  font-size: 1rem;
+  opacity: 0.85;
+  line-height: 1.7;
+  margin-bottom: 2rem;
+}
+
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+.btn-white {
+  background: white;
+  color: var(--primary-dark);
+  font-weight: 700;
+  border: none;
+}
+.btn-white:hover {
+  background: #f0fdf4;
+  color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: white;
+  border: 2px solid rgba(255,255,255,0.5);
+  font-weight: 600;
+}
+.btn-ghost:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: white;
+  color: white;
+}
+
+/* ====== HOW IT WORKS ====== */
+.how-section {
+  padding: 3.5rem 2rem;
+  background: white;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.section-header h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--dark);
+  margin-bottom: 0.4rem;
+}
+
+.section-header p {
+  color: var(--text-light);
+  font-size: 0.9rem;
+}
+
+.steps-grid {
+  max-width: 900px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.step-card {
+  text-align: center;
+  padding: 1.75rem 1.25rem;
+  background: var(--gray-1);
+  border: 1px solid var(--gray-3);
+  border-radius: var(--radius-lg);
+  position: relative;
+}
+
+.step-number {
+  width: 36px;
+  height: 36px;
+  background: var(--primary);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  margin: 0 auto 1rem;
+}
+
+.step-card h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--dark); }
+.step-card p  { color: var(--text-light); font-size: 0.85rem; line-height: 1.6; }
+
+/* ====== VENUES ====== */
+.venues-section {
+  padding: 3.5rem 2rem;
+  background: var(--gray-1);
+}
+
+.venues-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.venues-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+/* last row: 2 cards → center them */
+.venues-grid .venue-card:nth-child(4) { grid-column: 1 / 2; margin-left: auto; width: 100%; }
+.venues-grid .venue-card:nth-child(5) { grid-column: 2 / 3; width: 100%; }
+
+.venue-card {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+  height: 180px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.venue-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+
+.venue-card-bg {
+  width: 100%; height: 100%;
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-mid) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 2.5rem;
+  opacity: 0.55;
+}
+
+.venue-card-overlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.75));
+  padding: 1rem;
+  color: white;
+}
+
+.venue-card-overlay h3 { font-size: 0.95rem; font-weight: 700; }
+
+/* ====== CTA ====== */
+.cta-section {
+  position: relative;
+  overflow: hidden;
+  padding: 4rem 2rem;
+  text-align: center;
+  color: white;
+}
+
+.cta-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/minsu-campus.png');
+  background-size: cover;
+  background-position: center 40%;
+}
+
+.cta-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(15,45,26,0.88);
+}
+
+.cta-content {
+  position: relative;
+  z-index: 1;
+}
+
+.cta-content h2 { font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; }
+.cta-content p  { opacity: 0.8; margin-bottom: 1.75rem; font-size: 0.95rem; }
+.cta-buttons    { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+.cta-note       { font-size: 0.78rem; opacity: 0.5; margin-top: 0.75rem; }
+
+/* ====== FOOTER ====== */
+.landing-footer {
+  background: var(--dark-2);
+  color: white;
+  padding: 1.75rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.footer-brand { display: flex; align-items: center; gap: 10px; }
+.footer-brand img {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: white;
+  padding: 1px;
+}
+.footer-brand-text span { font-size: 0.875rem; font-weight: 700; display: block; }
+.footer-brand-text small { font-size: 0.7rem; opacity: 0.45; }
+
+.footer-contact { font-size: 0.8rem; opacity: 0.55; line-height: 1.8; text-align: right; }
+.footer-contact i { color: var(--accent); margin-right: 4px; }
+
+/* ====== RESPONSIVE ====== */
+@media (max-width: 900px) {
+  .hero { height: 420px; }
+  .hero-content { padding: 0 2rem; }
+  .hero-content h1 { font-size: 1.9rem; }
+  .steps-grid { grid-template-columns: 1fr; max-width: 400px; }
+  .venues-grid { grid-template-columns: 1fr 1fr; }
+  .venues-grid .venue-card:nth-child(4),
+  .venues-grid .venue-card:nth-child(5) { grid-column: auto; margin-left: 0; }
+  .landing-footer { flex-direction: column; text-align: center; }
+  .footer-contact { text-align: center; }
+}
+</style>
+
+<!-- Navbar -->
+<nav class="landing-nav">
+  <a href="/" class="navbar-brand">
+    <img src="/images/minsu-logo.png" class="logo-img" alt="MinSU Logo">
+    MinSU VAS
+  </a>
+  <div class="navbar-actions">
+    <a href="/auth/login" style="color: var(--gray-7); font-size: 0.875rem; font-weight: 600; text-decoration: none; padding: 0.5rem 1rem;">Sign In</a>
+    <a href="/auth/register" class="btn btn-primary">Register</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="hero-tag"><i class="fas fa-map-marker-alt"></i> Mindoro State University</div>
+    <h1>Book a Venue for Your <span>Campus Activity</span></h1>
+    <p>A simple online system for students and staff to request and manage venue reservations for university events and activities.</p>
+    <div class="hero-btns">
+      <a href="/auth/register" class="btn btn-white btn-lg">Submit a Request <i class="fas fa-arrow-right"></i></a>
+      <a href="/auth/login" class="btn btn-ghost btn-lg">Sign In</a>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="how-section">
+  <div class="section-header">
+    <h2>How It Works</h2>
+    <p>A straightforward process for reserving university venues.</p>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-number">1</div>
+      <h3>Check Availability</h3>
+      <p>View the venue calendar to see which dates and time slots are already taken before submitting your request.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-number">2</div>
+      <h3>Submit a Request</h3>
+      <p>Fill out the request form with your activity details. The admin will review and respond to your booking.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-number">3</div>
+      <h3>Get Notified</h3>
+      <p>Receive a notification once your request is approved or rejected so you can plan your event accordingly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Venues -->
+<section class="venues-section">
+  <div class="venues-inner">
+    <div class="section-header">
+      <h2>Available Venues</h2>
+      <p>Campus spaces you can request for your activities.</p>
+    </div>
+    <div class="venues-grid">
+      <div class="venue-card">
+        <div class="venue-card-bg"><i class="fas fa-running"></i></div>
+        <div class="venue-card-overlay"><h3>Activity Center</h3></div>
+      </div>
+      <div class="venue-card">
+        <div class="venue-card-bg"><i class="fas fa-futbol"></i></div>
+        <div class="venue-card-overlay"><h3>University Grandstand</h3></div>
+      </div>
+      <div class="venue-card">
+        <div class="venue-card-bg"><i class="fas fa-flag"></i></div>
+        <div class="venue-card-overlay"><h3>Oval &amp; Athletic Field</h3></div>
+      </div>
+      <div class="venue-card">
+        <div class="venue-card-bg"><i class="fas fa-theater-masks"></i></div>
+        <div class="venue-card-overlay"><h3>University Auditorium</h3></div>
+      </div>
+      <div class="venue-card">
+        <div class="venue-card-bg"><i class="fas fa-chair"></i></div>
+        <div class="venue-card-overlay"><h3>The Bleachers</h3></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-bg"></div>
+  <div class="cta-content">
+    <h2>Ready to Reserve a Venue?</h2>
+    <p>Create an account to start submitting venue requests for your activities.</p>
+    <div class="cta-buttons">
+      <a href="/auth/register" class="btn btn-white btn-lg">Create an Account</a>
+      <a href="/auth/login" class="btn btn-ghost btn-lg">Sign In</a>
+    </div>
+    <p class="cta-note"><i class="fas fa-lock"></i> A MinSU account is required to submit requests.</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="landing-footer">
+  <div class="footer-brand">
+    <img src="/images/minsu-logo.png" alt="MinSU Logo">
+    <div class="footer-brand-text">
+      <span>Mindoro State University VAS</span>
+      <small>© 2026 All rights reserved.</small>
+    </div>
+  </div>
+  <div class="footer-contact">
+    <div><i class="fas fa-map-marker-alt"></i> Alcate, Victoria, Oriental Mindoro</div>
+    <div><i class="fas fa-envelope"></i> facilities@minsu.edu.ph</div>
+  </div>
+</footer>
+
+</body></html>

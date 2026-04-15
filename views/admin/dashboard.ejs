@@ -1,0 +1,241 @@
+<%- include('../partials/header') %>
+<% locals.activePage = 'dashboard'; %>
+<%- include('../partials/admin-nav') %>
+
+<div class="admin-layout">
+  <%- include('../partials/admin-sidebar') %>
+  <div class="main-content">
+
+    <% if (success_msg && success_msg.length > 0) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success_msg %></div>
+    <% } %>
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-header-content">
+        <h1>Dashboard</h1>
+        <p>Welcome back, <%= user.full_name.split(' ')[0] %>. Here's an overview of all venue requests.</p>
+      </div>
+      <a href="/admin/appointments" class="btn btn-primary"><i class="fas fa-list"></i> View All Appointments</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" style="grid-template-columns: repeat(6, 1fr);">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-label">Total</div>
+        <div class="stat-value"><%= stats.total || 0 %></div>
+        <div class="stat-sub">All requests</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color: var(--warning);"><i class="fas fa-clock"></i></div>
+        <div class="stat-label">Pending</div>
+        <div class="stat-value" style="color: var(--warning);"><%= stats.pending || 0 %></div>
+        <div class="stat-sub">Awaiting review</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color: var(--primary);"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-label">Approved</div>
+        <div class="stat-value" style="color: var(--primary);"><%= stats.approved || 0 %></div>
+        <div class="stat-sub">Confirmed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color: var(--danger);"><i class="fas fa-times-circle"></i></div>
+        <div class="stat-label">Rejected</div>
+        <div class="stat-value" style="color: var(--danger);"><%= stats.rejected || 0 %></div>
+        <div class="stat-sub">Not approved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color: var(--gray-5);"><i class="fas fa-ban"></i></div>
+        <div class="stat-label">Cancelled</div>
+        <div class="stat-value" style="color: var(--gray-5);"><%= stats.cancelled || 0 %></div>
+        <div class="stat-sub">Cancelled</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="color: #2563eb;"><i class="fas fa-check-double"></i></div>
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" style="color: #2563eb;"><%= stats.completed || 0 %></div>
+        <div class="stat-sub">Fully completed</div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; margin-top: 1.5rem;">
+
+      <!-- Left Column -->
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+        <!-- Pending Requests Table -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><i class="fas fa-clock" style="color: var(--warning); margin-right: 6px;"></i> Pending Requests</h3>
+              <p class="text-muted xs">Requests that need your review and action.</p>
+            </div>
+            <a href="/admin/appointments?status=pending" class="btn btn-secondary btn-sm">View All</a>
+          </div>
+
+          <% if (pendingRequests.length === 0) { %>
+            <div style="text-align: center; padding: 2.5rem; color: var(--text-light);">
+              <i class="fas fa-check-circle" style="font-size: 2rem; color: var(--primary-light); display: block; margin-bottom: 0.75rem;"></i>
+              No pending requests. All caught up!
+            </div>
+          <% } else { %>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Activity & Requester</th>
+                    <th>Venue</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% pendingRequests.forEach(r => { %>
+                    <tr>
+                      <td><span class="ref-id"><%= r.reference_id %></span></td>
+                      <td>
+                        <div style="font-weight: 600; font-size: 0.875rem;"><%= r.activity_name %></div>
+                        <div class="text-muted xs"><i class="fas fa-user"></i> <%= r.full_name %></div>
+                      </td>
+                      <td class="small"><%= r.venue_name %></td>
+                      <td class="small"><%= moment(r.start_date, 'YYYY-MM-DD').format('MMM D, YYYY') %></td>
+                      <td>
+                        <a href="/admin/appointments/<%= r.id %>" class="btn btn-primary btn-sm">
+                          <i class="fas fa-eye"></i> Review
+                        </a>
+                      </td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <!-- Upcoming Approved Events -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><i class="fas fa-calendar-check" style="color: var(--primary); margin-right: 6px;"></i> Upcoming Events</h3>
+              <p class="text-muted xs">Approved bookings scheduled from today onwards.</p>
+            </div>
+            <a href="/admin/calendar" class="btn btn-secondary btn-sm"><i class="fas fa-calendar"></i> Calendar</a>
+          </div>
+
+          <% if (upcomingEvents.length === 0) { %>
+            <div style="text-align: center; padding: 2rem; color: var(--text-light);">
+              <i class="fas fa-calendar" style="font-size: 1.5rem; opacity: 0.2; display: block; margin-bottom: 0.5rem;"></i>
+              No upcoming events.
+            </div>
+          <% } else { %>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Activity</th>
+                    <th>Venue</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% upcomingEvents.slice(0, 6).forEach(e => { %>
+                    <tr>
+                      <td><span class="ref-id"><%= e.reference_id %></span></td>
+                      <td style="font-weight: 600; font-size: 0.875rem;"><%= e.activity_name %></td>
+                      <td class="small"><%= e.venue_name %></td>
+                      <td class="small"><%= moment(e.start_date, 'YYYY-MM-DD').format('MMM D, YYYY') %></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+      </div>
+
+      <!-- Right Column -->
+      <div style="display: flex; flex-direction: column; gap: 1rem;">
+
+        <!-- Mini Calendar -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.875rem;">
+            <h3 style="font-size: 0.875rem; font-weight: 700;"><i class="fas fa-calendar" style="color: var(--primary); margin-right: 6px;"></i> <%= moment().format('MMMM YYYY') %></h3>
+            <a href="/admin/calendar" style="font-size: 0.75rem; color: var(--primary); text-decoration: none; font-weight: 600;">Full View →</a>
+          </div>
+          <%
+            const today = moment();
+            const firstOfMonth = today.clone().startOf('month');
+            const daysInMonth = today.daysInMonth();
+            const startPad = firstOfMonth.day();
+          %>
+          <div class="calendar-grid" style="gap: 1px;">
+            <% ['S','M','T','W','T','F','S'].forEach(d => { %>
+              <div class="cal-header" style="font-size: 0.68rem; padding: 0.25rem;"><%= d %></div>
+            <% }); %>
+            <% for (let i = 0; i < startPad; i++) { %><div class="cal-day"></div><% } %>
+            <% for (let d = 1; d <= daysInMonth; d++) {
+              const isToday = d === today.date();
+              const hasEvent = upcomingEvents.some(e => {
+                const d_str = String(e.start_date).substring(0,10);
+                return d_str === (today.format('YYYY-MM') + '-' + String(d).padStart(2,'0'));
+              });
+            %>
+              <div class="cal-day <%= isToday ? 'today' : '' %>" style="font-size: 0.72rem; min-height: 28px;">
+                <%= d %>
+                <% if (hasEvent && !isToday) { %><div class="dot"></div><% } %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Venue Status -->
+        <div class="card">
+          <h3 style="font-size: 0.875rem; font-weight: 700; margin-bottom: 1rem;"><i class="fas fa-map-marker-alt" style="color: var(--primary); margin-right: 6px;"></i> Venue Status</h3>
+          <% venues.forEach(v => { %>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--gray-3); font-size: 0.8rem;">
+              <span style="font-weight: 600; color: var(--text);"><%= v.name %></span>
+              <span class="badge badge-<%= v.status %>" style="font-size: 0.68rem;">
+                <%= v.status.charAt(0).toUpperCase() + v.status.slice(1) %>
+              </span>
+            </div>
+          <% }); %>
+        </div>
+
+        <!-- Recent Logs -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 0.875rem; font-weight: 700;"><i class="fas fa-history" style="color: var(--primary); margin-right: 6px;"></i> Recent Activity</h3>
+            <a href="/admin/logs" style="font-size: 0.72rem; color: var(--primary); font-weight: 600; text-decoration: none;">View all →</a>
+          </div>
+          <% recentLogs.slice(0, 5).forEach(log => { %>
+            <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 0.75rem;">
+              <div style="width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+                background: <%= log.action === 'APPROVED' ? 'var(--primary-pale)' : log.action === 'REJECTED' ? '#fee2e2' : 'var(--gray-2)' %>;">
+                <% if (log.action === 'APPROVED') { %>
+                  <i class="fas fa-check" style="color: var(--primary); font-size: 0.65rem;"></i>
+                <% } else if (log.action === 'REJECTED') { %>
+                  <i class="fas fa-times" style="color: var(--danger); font-size: 0.65rem;"></i>
+                <% } else { %>
+                  <i class="fas fa-info" style="color: var(--info); font-size: 0.65rem;"></i>
+                <% } %>
+              </div>
+              <div>
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text); line-height: 1.3;"><%= log.description %></div>
+                <div style="font-size: 0.68rem; color: var(--text-light);"><%= moment(log.created_at).fromNow() %></div>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
